@@ -132,9 +132,9 @@
 ### 5.2 状态机
 
 ```
-unknown ──probe(读凭据库)──┬─ 无记录 / 已过期 ────────→ unauthorized
+unknown ──probe(读凭据库)──┬─ 无 token ───────────────→ unauthorized
                            └─ 有 token ──GET usage────┬ ok → ready
-                                                      └ 401/NotLogined → unauthorized
+                                                      └ 401/NotLogined 且账号端点也拒绝 → unauthorized
                                                              ▲
 connect ──device/code──→ authorizing ──complete──→ ready ────┘
               │                │
@@ -167,7 +167,7 @@ payload: {
 }
 ```
 
-`sign-out` 删除 token 字段但保留 `clientId`。`probe` 的判定：有 `accessToken` 且（`expireAt` 缺失或大于当前时间）→ 先用；随后任何一次 401 / `Login.NotLogined` 把它降级为 `unauthorized`（不依赖本地时钟准确）。
+`sign-out` 删除 token 字段但保留 `clientId`。`probe` 只要有 `accessToken` 就先信任：`expireAt` 仅供展示，因为账号 token 过了 `ExpireTime` 仍能换到 CLI token，DSH 重启不该因此要求重新授权。只有 `/api/account/info.json` 也返回 401/403 才清除授权；配额网关单次 `Login.NotLogined` 保留授权，下一次轮询重试。
 
 ## 6. 数据获取与视图模型
 
@@ -251,7 +251,9 @@ fetchedAt
 | `device/code` 5xx | `error` + 脱敏信息 | 可重试 |
 | 用户拒绝 / 超时 | `unauthorized` | 可重试 |
 | 网络中断 | `error` | 可重试，不缓存 |
-| token 过期 / `Login.NotLogined` | `unauthorized` | “重新授权” |
+| token 过了 `ExpireTime` | 继续使用（该字段仅供参考） | 仅当账号端点拒绝时重新授权 |
+| 账号端点拒绝 token | `unauthorized` | “重新授权” |
+| 仅配额网关 `Login.NotLogined` | 保留授权，`UPSTREAM_RETRY` | 下次轮询重试 |
 | 派生令牌 401 | 重签一次 | 仍失败回 `unauthorized` |
 | 网关 `success:false` | `UPSTREAM_<errorCode>` | 人话 + 日志 |
 | BSS 加油包失败 | 隐藏加油包 | 其余照常 |
