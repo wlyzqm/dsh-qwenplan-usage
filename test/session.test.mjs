@@ -149,25 +149,26 @@ test("sign-out clears the token but keeps the device identity", async () => {
 	}
 });
 
-test("an expired stored token is not used", async () => {
+test("a token past its stored expiry is still used while the account accepts it", async () => {
 	const upstream = await startUpstream();
 	try {
 		const credentials = memoryCredentials({
 			clientId: "client-1",
-			accessToken: "stale-token",
+			accessToken: "account-token-1",
 			expireAt: new Date(Date.now() - 60_000).toISOString()
 		});
 		const { session } = build(upstream, credentials);
 		const status = await session.status();
-		assert.equal(status.auth.state, "unauthorized");
-		assert.equal(upstream.calls.length, 0);
+		assert.equal(status.auth.state, "ready");
+		assert.equal(status.usage.percent, 42);
+		assert.ok(upstream.calls.length > 0);
 	} finally {
 		await upstream.close();
 	}
 });
 
-test("a sign-in-required answer from the gateway clears the token", async () => {
-	const upstream = await startUpstream({ csDataAuthFailures: 6 });
+test("a token the account endpoint also rejects signs out", async () => {
+	const upstream = await startUpstream({ csDataAuthFailures: 6, accountAuthFailures: 6 });
 	try {
 		const credentials = memoryCredentials({
 			clientId: "client-1",
@@ -179,6 +180,24 @@ test("a sign-in-required answer from the gateway clears the token", async () => 
 		assert.equal(status.auth.state, "unauthorized");
 		assert.equal(status.usage.error, "SIGN_IN_REQUIRED");
 		assert.equal(credentials.peek().accessToken, undefined);
+	} finally {
+		await upstream.close();
+	}
+});
+
+test("a momentary gateway refusal keeps the stored grant", async () => {
+	const upstream = await startUpstream({ csDataAuthFailures: 6 });
+	try {
+		const credentials = memoryCredentials({
+			clientId: "client-1",
+			accessToken: "account-token-1",
+			expireAt: new Date(Date.now() + 30 * 86_400_000).toISOString()
+		});
+		const { session } = build(upstream, credentials);
+		const status = await session.status();
+		assert.equal(status.auth.state, "ready");
+		assert.equal(status.usage.error, "UPSTREAM_RETRY");
+		assert.equal(credentials.peek().accessToken, "account-token-1");
 	} finally {
 		await upstream.close();
 	}

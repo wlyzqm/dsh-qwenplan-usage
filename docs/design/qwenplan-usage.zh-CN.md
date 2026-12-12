@@ -210,7 +210,7 @@ fetchedAt
 | POST | `/qwenplan-usage/sign-out` | 清 token（保留 clientId） |
 | — | `/qwenplan-usage` 命令 | 文本摘要；未授权时附授权链接 |
 
-所有路由：同源校验（`origin.host === host`）+ `ctx.connection.requestRejection` 访问闸门 + `cache-control: no-store`。
+所有路由：WebServer 准入后检查 owner Peer，再做同源校验（`origin.host === host`），并返回 `cache-control: no-store`。
 
 客户端行为：
 

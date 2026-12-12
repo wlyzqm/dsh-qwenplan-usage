@@ -43,7 +43,6 @@ function createContext() {
 				return () => commands.delete(definition.name);
 			}
 		},
-		connection: { requestRejection: () => undefined },
 		credentials: {
 			async readRecord() {
 				return record;
@@ -79,7 +78,7 @@ async function startHost(upstream) {
 			response.end(JSON.stringify({ ok: false }));
 			return;
 		}
-		handler(request, response);
+		handler(request, response, { principal: { kind: "owner" } });
 	});
 	await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const address = server.address();
@@ -198,6 +197,28 @@ test("routes reject the wrong method and a foreign origin", async () => {
 		assert.equal(wrongMethod.status, 405);
 		const foreign = await get(host.base, "/qwenplan-usage/status", { headers: { origin: "http://evil.test" } });
 		assert.equal(foreign.status, 403);
+	} finally {
+		await host.close();
+		await upstream.close();
+	}
+});
+
+test("routes reject a non-owner peer", async () => {
+	const upstream = await startUpstream();
+	const host = await startHost(upstream);
+	try {
+		const handler = host.harness.routes.get("/qwenplan-usage/status");
+		let status;
+		const response = {
+			writeHead(value) { status = value; },
+			end() {}
+		};
+		await handler(
+			{ method: "GET", url: "/qwenplan-usage/status", headers: {} },
+			response,
+			{ principal: { kind: "viewer" } }
+		);
+		assert.equal(status, 403);
 	} finally {
 		await host.close();
 		await upstream.close();

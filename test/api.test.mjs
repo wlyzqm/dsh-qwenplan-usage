@@ -74,6 +74,17 @@ test("a rejected derived token is re-issued once", async () => {
 	}
 });
 
+test("a refused cold-start exchange is retried once", async () => {
+	const upstream = await startUpstream({ derivedFailures: 1 });
+	try {
+		const usage = createUsageClient(configFor(upstream));
+		const snapshot = await usage.fetch("account-token-1");
+		assert.equal(snapshot.percent, 42);
+	} finally {
+		await upstream.close();
+	}
+});
+
 test("a persistently rejected session surfaces SIGN_IN_REQUIRED", async () => {
 	const upstream = await startUpstream({ csDataAuthFailures: 6 });
 	try {

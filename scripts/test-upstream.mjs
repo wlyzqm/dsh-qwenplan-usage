@@ -53,6 +53,7 @@ export async function startUpstream(options = {}) {
 	let tokenStatuses = [...settings.tokenStatuses];
 	let derivedFailures = settings.derivedFailures;
 	let csDataAuthFailures = settings.csDataAuthFailures;
+	let accountAuthFailures = settings.accountAuthFailures;
 
 	const server = createServer(async (request, response) => {
 		const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -109,6 +110,11 @@ export async function startUpstream(options = {}) {
 				return;
 			}
 			if (url.pathname === "/api/account/info.json") {
+				if (accountAuthFailures > 0) {
+					accountAuthFailures -= 1;
+					json(response, 401, { code: "401" });
+					return;
+				}
 				json(response, 200, { data: { aliyunId: "aliyun-user-1" } });
 				return;
 			}

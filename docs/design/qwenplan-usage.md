@@ -133,9 +133,10 @@ Every request carries the **official UA** `user-agent: qianwen-cli/<version>` (d
 ### 5.2 State machine
 
 ```
-unknown ──probe(credential store)──┬─ no record / expired ────→ unauthorized
+unknown ──probe(credential store)──┬─ no token ─────────────────→ unauthorized
                                    └─ token ──GET usage───────┬ ok → ready
-                                                              └ 401/NotLogined → unauthorized
+                                                              └ 401/NotLogined, account also
+                                                                rejects → unauthorized
                                                                      ▲
 connect ──device/code──→ authorizing ──complete──→ ready ────────────┘
               │                │
@@ -150,8 +151,8 @@ Rules:
 2. Polling runs in host memory (a `setTimeout` chain); it holds no process and blocks no request; `cancel` or expiry stops it.
 3. `slow_down` → next interval +5 s; `authorization_pending` → keep going; anything else → stop with the matching state.
 4. On success: write the credential, drop the usage cache, fetch once immediately.
-5. There is no refresh token: an expired token means re-authorization. The widget shows "Re-authorize", one click.
-6. The derived token (`cliAccessToken`) lives in memory only; a 401 discards and re-issues it; it is never persisted.
+5. There is no refresh token. `ExpireTime` is advisory — a still-accepted account token outlives it — so only an account-endpoint 401/403 (`/api/account/info.json`) signs the user out; a quota-gateway `Login.NotLogined` on its own keeps the grant and reports `UPSTREAM_RETRY` until the next poll.
+6. The derived token (`cliAccessToken`) lives in memory only; never persisted. A 401 discards and re-issues it once, including on a cold process, where the gateway can refuse a token it has just minted.
 7. DSH restart: the in-memory flow is lost → probe again; an unfinished authorization needs one more click (acceptable).
 
 ### 5.3 Credential record
@@ -168,7 +169,7 @@ payload: {
 }
 ```
 
-`sign-out` clears the token fields but keeps `clientId`. `probe` trusts a record with an `accessToken` whose `expireAt` is missing or in the future, then demotes to `unauthorized` on the first 401 / `Login.NotLogined` — local clock skew never decides by itself.
+`sign-out` clears the token fields but keeps `clientId`. `probe` trusts any record with an `accessToken`: `expireAt` is display-only, because the account token keeps exchanging for CLI tokens after it, and a DSH restart must not force a fresh authorization. A live grant is dropped only after `/api/account/info.json` also answers 401/403; a momentary quota refusal keeps it and retries on the next poll.
 
 ## 6. Data retrieval and view model
 
@@ -211,7 +212,7 @@ fetchedAt
 | POST | `/qwenplan-usage/sign-out` | Clears the token (keeps `clientId`) |
 | — | `/qwenplan-usage` command | Text summary; includes the authorization link when signed out |
 
-Every route: same-origin check (`origin.host === host`), `ctx.connection.requestRejection` fence, `cache-control: no-store`.
+Every route: WebServer admission plus an owner-Peer check, same-origin check (`origin.host === host`), and `cache-control: no-store`.
 
 Client behavior:
 
@@ -252,8 +253,10 @@ The configurable bases double as the test seam: unit tests point all three URLs 
 | `device/code` 5xx | `error` with a redacted message | Retry |
 | User denies / times out | `unauthorized` | Retry |
 | Network drop | `error` | Retry, nothing cached |
-| Token expired / `Login.NotLogined` | `unauthorized` | "Re-authorize" |
-| Derived token 401 | Re-issue once | Still failing → `unauthorized` |
+| Token past `ExpireTime` | Still used: the field is advisory | Re-authorize only when the account endpoint rejects it |
+| Account endpoint rejects the token | `unauthorized` | "Re-authorize" |
+| Quota gateway `Login.NotLogined` alone | Grant kept, `UPSTREAM_RETRY` | Next poll retries |
+| Derived token 401 | Re-issue once | Still failing → account check, then `unauthorized` |
 | Gateway `success:false` | `UPSTREAM_<errorCode>` | Human-readable text + log |
 | BSS credit packs fail | Hide credit packs | Everything else works |
 | Concurrent `connect` | Same link returned | No duplicate init |
