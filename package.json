@@ -54,8 +54,7 @@
       "capabilities": [
         "sidebar quota widget",
         "device-code authorization",
-        "no cookie, no browser",
-        "/qwenplan-usage chat command"
+        "no cookie, no browser"
       ]
     }
   },

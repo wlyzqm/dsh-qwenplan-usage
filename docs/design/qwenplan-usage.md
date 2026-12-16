@@ -77,7 +77,7 @@ host plugin (lib/index.js)
    https://cs-data.qianwenai.com /cli/api.json       (quota)
 ```
 
-- Host `inject`: `["webServer", "connection", "commands", "credentials"]`. No `settings`, `systemPrompt`, or `subprocess`.
+- Host `inject`: `["webServer", "credentials"]`. No `settings`, `systemPrompt`, or `subprocess`.
 - Client `inject`: `["slots", "locale"]`; three contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, and a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`).
 - No custom settings card: every option is an optional `Config`, rendered by the generic plugin surface.
 - No model guidance: `guidance.js` and the `systemPrompt` injection are gone.
@@ -210,7 +210,6 @@ fetchedAt
 | POST | `/qwenplan-usage/connect` | `{state:"authorizing", verificationUrl, expiresIn}` / `{state:"already_connected"}` |
 | POST | `/qwenplan-usage/cancel` | Stops a pending authorization, back to `unauthorized` |
 | POST | `/qwenplan-usage/sign-out` | Clears the token (keeps `clientId`) |
-| — | `/qwenplan-usage` command | Text summary; includes the authorization link when signed out |
 
 Every route: WebServer admission plus an owner-Peer check, same-origin check (`origin.host === host`), and `cache-control: no-store`.
 
@@ -282,11 +281,10 @@ The configurable bases double as the test seam: unit tests point all three URLs 
 1. On a headless mini PC, going from nothing to visible quota takes: press "Connect" → open the link on a phone → approve.
 2. No external CLI is installed; no cookie file is created or read; no browser is launched.
 3. After approval the widget switches to quota state within 5 s, without a page refresh.
-4. While signed out, `/qwenplan-usage` returns a clickable authorization link.
-5. A remote browser works; requests outside the fence get 401/403.
-6. No log, HTTP response, or error message contains a token.
-7. DSH restarts, mid-authorization cancels, and double clicks all land in a defined state.
-8. Personal-edition numbers match the console (percentage, totals, reset time, boosters).
+4. A remote browser works; requests outside the fence get 401/403.
+5. No log, HTTP response, or error message contains a token.
+6. DSH restarts, mid-authorization cancels, and double clicks all land in a defined state.
+7. Personal-edition numbers match the console (percentage, totals, reset time, boosters).
 
 ## 12. Open questions
 
@@ -330,5 +328,5 @@ dsh-qwenplan-usage/
 - **M1** Design review (this document).
 - **M2** Protocol layer: `lib/auth.js` + `lib/api.js` + fake-upstream tests (code → token → derived token → usage first).
 - **M3** Host: credential read/write, state machine, `/status` `/connect` `/cancel` `/sign-out`.
-- **M4** Client: the widget's three states (signed out / authorizing / quota), command, locale.
+- **M4** Client: the widget's three states (signed out / authorizing / quota), locale.
 - **M5** Real-device E2E (mini PC + phone), bilingual README, NOTICE, npm release.

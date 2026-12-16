@@ -10,7 +10,6 @@ A DSH plugin that shows the remaining **Qwen Token Plan** credit in the sidebar 
 - **输入框跑道环**：剩余额度一眼可见；点开是浮窗（套餐、剩余、重置、加油包、刷新），点击切到完整用量页。
 - **手机/任意浏览器授权**：宿主只打印一条 `account.qianwenai.com` 链接，授权完成后页面 2 秒内自动刷新。
 - **模型门控**：只有 Qwen 路由的会话才显示跑道环，Grok 会话显示 Grok 自己的环。
-- **`/qwenplan-usage` 命令**：在聊天里查看额度，未连接时直接给出授权链接。
 
 ## 安装 / Install
 
@@ -60,7 +59,7 @@ device flow      https://t.qianwenai.com/cli/device/{code,token}
 ## 开发 / Development
 
 ```bash
-node --test          # 41 个单元/集成测试，全部打在本地假上游上，不碰真网络
+node --test          # 43 个单元/集成测试，全部打在本地假上游上，不碰真网络
 node --check lib/client.js
 ```
 
@@ -68,7 +67,7 @@ node --check lib/client.js
 - `lib/api.js`：flat / cs-data 两条网关调用
 - `lib/parse.js`：纯解析层
 - `lib/session.js`：授权状态机与缓存
-- `lib/index.js`：宿主路由与命令
+- `lib/index.js`：宿主路由
 - `lib/client.js`：侧边栏图标、用量页、输入框跑道环（模块加载器格式，无需构建）
 
 ## 许可 / License

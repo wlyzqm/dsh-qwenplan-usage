@@ -23,7 +23,6 @@ function createContext() {
 	let record;
 	const disposers = [];
 	const routes = new Map();
-	const commands = new Map();
 	const ctx = {
 		logger: { warn() {}, info() {}, debug() {} },
 		effect(fn) {
@@ -33,17 +32,11 @@ function createContext() {
 		},
 		webServer: {
 			register(route) {
-				routes.set(route.path, route.handler);
-				return () => routes.delete(route.path);
-			}
-		},
-		commands: {
-			register(definition) {
-				commands.set(definition.name, definition);
-				return () => commands.delete(definition.name);
-			}
-		},
-		credentials: {
+			routes.set(route.path, route.handler);
+			return () => routes.delete(route.path);
+		}
+	},
+	credentials: {
 			async readRecord() {
 				return record;
 			},
@@ -59,7 +52,7 @@ function createContext() {
 		},
 		get: () => undefined
 	};
-	return { ctx, routes, commands, peek: () => record, dispose: () => disposers.forEach((fn) => fn()) };
+	return { ctx, routes, peek: () => record, dispose: () => disposers.forEach((fn) => fn()) };
 }
 
 async function startHost(upstream) {
@@ -219,21 +212,6 @@ test("routes reject a non-owner peer", async () => {
 			{ principal: { kind: "viewer" } }
 		);
 		assert.equal(status, 403);
-	} finally {
-		await host.close();
-		await upstream.close();
-	}
-});
-
-test("the chat command reports the connect link when signed out", async () => {
-	const upstream = await startUpstream();
-	const host = await startHost(upstream);
-	try {
-		const command = host.harness.commands.get("qwenplan-usage");
-		assert.ok(command, "the command is registered");
-		const result = await command.handler();
-		assert.equal(result.kind, "success");
-		assert.match(result.text, /example\.test/);
 	} finally {
 		await host.close();
 		await upstream.close();

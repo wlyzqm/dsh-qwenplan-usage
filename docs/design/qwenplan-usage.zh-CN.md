@@ -77,7 +77,7 @@
    https://cs-data.qianwenai.com /cli/api.json     （额度）
 ```
 
-- 宿主 `inject`: `["webServer", "connection", "commands", "credentials"]`。**不需要** `settings`、`systemPrompt`、`subprocess`。
+- 宿主 `inject`: `["webServer", "credentials"]`。**不需要** `settings`、`systemPrompt`、`subprocess`。
 - 客户端 `inject`: `["slots", "locale"]`；三处注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、以及 `conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页）。
 - 不做自定义设置卡：配置项都是可选 `Config`，走 DSH 通用插件配置面。
 - 不做模型引导：删掉旧插件的 `guidance.js` 与 `systemPrompt` 注入。
@@ -208,7 +208,6 @@ fetchedAt
 | POST | `/qwenplan-usage/connect` | `{state:"authorizing", verificationUrl, expiresIn}` / `{state:"already_connected"}` |
 | POST | `/qwenplan-usage/cancel` | 结束在途授权，回 `unauthorized` |
 | POST | `/qwenplan-usage/sign-out` | 清 token（保留 clientId） |
-| — | `/qwenplan-usage` 命令 | 文本摘要；未授权时附授权链接 |
 
 所有路由：WebServer 准入后检查 owner Peer，再做同源校验（`origin.host === host`），并返回 `cache-control: no-store`。
 
@@ -280,11 +279,10 @@ fetchedAt
 1. 无桌面、无浏览器的 minipc 上，从零到显示额度只需：点“连接” → 手机打开链接授权。
 2. 不安装任何外部 CLI，不读写 Cookie 文件，不启动浏览器。
 3. 授权完成后 widget 在 5 s 内自动变为额度态（无需刷新页面）。
-4. 未连接时 `/qwenplan-usage` 给出可点击的授权链接。
-5. 远端浏览器可用；未通过闸门的请求得到 401/403。
-6. 任何日志、HTTP 响应、错误文案都不含 token。
-7. DSH 重启、授权中途取消、重复点击都回到确定状态。
-8. 个人版数据与控制台一致（百分比、总量、重置时间、加油包）。
+4. 远端浏览器可用；未通过闸门的请求得到 401/403。
+5. 任何日志、HTTP 响应、错误文案都不含 token。
+6. DSH 重启、授权中途取消、重复点击都回到确定状态。
+7. 个人版数据与控制台一致（百分比、总量、重置时间、加油包）。
 
 ## 12. 开放问题
 
@@ -328,5 +326,5 @@ dsh-qwenplan-usage/
 - **M1** 设计评审（本文）。
 - **M2** 协议层：`lib/auth.js` + `lib/api.js` + 假上游单测（先跑通 code → token → 派生令牌 → usage）。
 - **M3** 宿主：凭据读写、状态机、`/status` `/connect` `/cancel` `/sign-out`。
-- **M4** 客户端：widget 三态（未连接 / 授权中 / 额度）+ 命令 + locale。
+- **M4** 客户端：widget 三态（未连接 / 授权中 / 额度）+ locale。
 - **M5** 真机 E2E（minipc + 手机）、README（zh/en）、NOTICE、发布 npm。
