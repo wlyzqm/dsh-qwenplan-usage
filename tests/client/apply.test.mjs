@@ -51,7 +51,7 @@ test('client activation registers the provider-card key card and page styles', (
     get: () => undefined,
   };
   client.apply(ctx);
-  assert.deepEqual(client.inject, [
+  assert.deepEqual([...client.inject], [
     'slots', 'locale', 'layout', 'remote', 'remote.settings', 'remote.credentials',
   ]);
   const card = slots.find(([spec]) => spec.name === 'settings.models.provider-card');
