@@ -186,7 +186,7 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 
 	const CSS_ID = "dsh-qwenplan-usage/page.css";
 	const PAGE_CSS = `
-.qpu-page,.qpu-key-card{
+.qpu-page,.qpu-key-card,.qpu-pop{
   color-scheme:light;
   --qpu-bg:#f7f8fc;--qpu-surface:#fff;--qpu-bar:#fff;--qpu-ink:#191c32;--qpu-text:#393e58;--qpu-muted:#697089;
   --qpu-border:#e2e5f0;--qpu-hair:#ebedf5;--qpu-accent:#514cdd;--qpu-accent-ink:#4843d3;
@@ -200,7 +200,7 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
   --qpu-outer:0 2px 5px #22276103,0 1px 1px #23256302;
   --qpu-r:18px;--qpu-speed:150ms ease-out;
 }
-body[data-ds-dark-theme] .qpu-page,body[data-ds-dark-theme] .qpu-key-card{
+body[data-ds-dark-theme] .qpu-page,body[data-ds-dark-theme] .qpu-key-card,body[data-ds-dark-theme] .qpu-pop{
   color-scheme:dark;
   --qpu-bg:#12131b;--qpu-surface:#1b1d29;--qpu-bar:#191a25;--qpu-ink:#f1f2ff;--qpu-text:#d0d2e6;--qpu-muted:#a6abc4;
   --qpu-border:#33364b;--qpu-hair:#2b2f42;--qpu-accent:#a8a3ff;--qpu-accent-ink:#bbb7ff;
@@ -438,6 +438,8 @@ body[data-ds-dark-theme] .qpu-page,body[data-ds-dark-theme] .qpu-key-card{
 .qpu-inline-status.is-ok{color:var(--qpu-positive,var(--dsw-alias-state-success-primary,#15803d))}
 .qpu-inline-status.is-error{color:var(--qpu-error,var(--dsw-alias-state-error-primary))}
 .qpu-key-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--qpu-border);border-radius:12px;background:var(--qpu-surface);box-shadow:var(--qpu-outer)}
+.qpu-limits{display:grid;gap:10px;min-width:0;border-top:1px solid var(--qpu-border);padding-top:12px}
+.qpu-capacities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
 .qpu-key-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--qpu-muted);white-space:nowrap}
 .qpu-key-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--qpu-border)}
 .qpu-key-status.is-ok{color:var(--qpu-positive)}
@@ -470,6 +472,10 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#f1f2ff}
   .qpu-gauge-arc,.qpu-ring-arc{transition:none}
 }
 .qpu-pop{position:fixed;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;inline-size:min(300px,calc(100dvw - 16px));max-block-size:min(65dvh,420px);overflow:auto;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+@media (max-width:560px),(pointer:coarse){
+  .qpu-pop button,.qpu-key-card :is(button,input,select){min-height:44px;min-width:44px}
+  .qpu-key-card :is(input,select){font-size:16px}
+}
 .qpu-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .qpu-pop-title{font-size:14px;font-weight:600}
 .qpu-pop-close{border:none;background:none;padding:0 2px;font:inherit;font-size:16px;line-height:1;color:var(--dsw-alias-label-secondary);cursor:pointer}
@@ -1155,7 +1161,7 @@ body[data-ds-dark-theme] .qpu-delete-brand{color:#ffa3a8}
 					strokeDasharray: (fraction * 100).toFixed(2) + " 100"
 				})),
 			react.createElement("span", { className: "qpu-ring-label" },
-				remaining === null ? "Q" : String(Math.round(remaining))));
+				remaining === null ? "—" : String(Math.round(remaining))));
 	}
 
 	/** Mouse/touch fire on pointerdown; keyboard activation arrives as a click. */
@@ -1250,7 +1256,9 @@ body[data-ds-dark-theme] .qpu-delete-brand{color:#ffa3a8}
 		const auth = snap && snap.auth ? snap.auth : { state: "unknown" };
 		const usage = snap && snap.usage ? snap.usage : null;
 		const ready = readFailure === null && auth.state === "ready";
-		const used = ready && usage && typeof usage.percent === "number" ? usage.percent : null;
+		// A failed request leaves the previous snapshot intact. A failed
+		// upstream read carries only a same-grant fallback for the ring.
+		const used = auth.state === "ready" ? usage?.percent ?? usage?.cachedPercent ?? null : null;
 		const remaining = used === null ? null : Math.max(0, Math.min(100, 100 - used));
 		const plan = planTitleOf(usage, t("page.title"));
 		const reset = ready && usage ? until(usage.resetAt, t) : undefined;
@@ -1259,7 +1267,7 @@ body[data-ds-dark-theme] .qpu-delete-brand{color:#ffa3a8}
 		const loading = snap === null && readFailure === null;
 		let tip;
 		if (loading) tip = t("ring.aria");
-		else if (readFailure !== null) tip = t("ring.unavailable");
+		else if (readFailure !== null || usage?.error) tip = t("ring.unavailable");
 		else if (!ready) tip = t("ring.login");
 		else if (remaining === null) tip = t("ring.unavailable");
 		else if (reset === undefined) tip = fill(t("ring.tooltipNoReset"), { plan, percent: Math.round(remaining) });

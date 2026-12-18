@@ -113,6 +113,11 @@ const DICT = {
     reviewLabel: '自动审查',
     apply: '应用到列表',
     chooseModel: '勾选此模型',
+    'limits.title': '模型参数',
+    'limits.contextWindow': '上下文窗口',
+    'limits.maxTokens': '最大输出 Token 数',
+    'limits.default': '使用模型默认值',
+    'limits.invalid': '请输入正整数，最大输出不能超过上下文窗口。',
     cancel: '取消',
     close: '关闭',
     applyNote: '已应用到列表，点击「保存模型」后生效。',
@@ -252,6 +257,11 @@ const DICT = {
     reviewLabel: 'Auto review',
     apply: 'Apply to list',
     chooseModel: 'Select this model',
+    'limits.title': 'Model parameters',
+    'limits.contextWindow': 'Context window',
+    'limits.maxTokens': 'Max output tokens',
+    'limits.default': 'Use model default',
+    'limits.invalid': 'Use positive integers. Output cannot exceed the context window.',
     cancel: 'Cancel',
     close: 'Close',
     applyNote: 'Applied to the list. Press Save models to keep it.',
@@ -2096,7 +2106,111 @@ export function ProviderSettings({ scopeKey = '', remainingPercent = null } = {}
       })));
 }
 
-/** Minimal API-key card shown in DSH Settings → Models provider card. */
+/** Keep capacity overrides separate from declared models. Editing a live
+ * model must not pin it to the catalog after the endpoint drops it. */
+function ModelLimits() {
+  const [data, setData] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState('');
+  const h = React.createElement;
+
+  async function load() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const [settings, catalog] = await Promise.all([
+        ctxRef.remote.settings.describe(),
+        getJson('/qwenplan-usage/provider/models'),
+      ]);
+      const ns = settings.value?.namespaces?.find((entry) => entry.ns === NS);
+      if (!ns) throw new Error(settings.error?.message ?? translate('loadFailed'));
+      const profile = ns.value?.providers?.[ROUTE];
+      const limits = profile?.modelLimits ?? {};
+      const ids = [...new Set([
+        ...(profile?.visibleModels ?? []),
+        ...catalog.models.map((model) => model.id),
+        ...Object.keys(limits),
+      ])];
+      if (ids.length === 0) setMessage(translate('empty'));
+      else setData({ ids, selected: ids[0], limits, revision: ns.revision });
+    } catch (error) {
+      setMessage(String(error.message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const value = parseLimits(data.limits);
+      await mutateSettings([{ op: 'set', path: ['providers', ROUTE, 'modelLimits'], value }], data.revision);
+      setData(null);
+      setMessage(translate('saved'));
+    } catch (error) {
+      if (error instanceof RangeError) {
+        setData({ ...data, selected: error.message });
+        setMessage(translate('limits.invalid'));
+      } else {
+        setMessage(String(error.message));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function field(id, name) {
+    return h('label', { className: 'qpu-field-row' },
+      h('span', { className: 'qpu-field-label' }, translate('limits.' + name)),
+      h('input', {
+        className: 'qpu-input', type: 'number', inputMode: 'numeric', min: 1, step: 1,
+        disabled: busy, placeholder: translate('limits.default'),
+        value: data.limits[id]?.[name] ?? '',
+        onChange: (event) => {
+          const value = event.target.value;
+          setData({ ...data, limits: { ...data.limits, [id]: { ...data.limits[id], [name]: value } } });
+          setMessage('');
+        },
+      }));
+  }
+
+  return h('div', { className: 'qpu-limits' },
+    data === null
+      ? h('button', { type: 'button', className: 'qpu-ghost', disabled: busy, onClick: load },
+        translate(busy ? 'loadingModels' : 'limits.title'))
+      : h(React.Fragment, null,
+        h('label', { className: 'qpu-field-row' },
+          h('span', { className: 'qpu-field-label' }, translate('limits.title')),
+          h('select', { className: 'qpu-input', disabled: busy, value: data.selected,
+            onChange: (event) => setData({ ...data, selected: event.target.value }) },
+            data.ids.map((id) => h('option', { key: id, value: id }, id)))),
+        h('div', { className: 'qpu-capacities' },
+          field(data.selected, 'contextWindow'), field(data.selected, 'maxTokens')),
+        h('div', { className: 'qpu-actions' },
+          h('button', { type: 'button', className: 'qpu-button', disabled: busy, onClick: save }, translate('save')),
+          h('button', { type: 'button', className: 'qpu-ghost', disabled: busy,
+            onClick: () => { setData(null); setMessage(''); } }, translate('cancel')))),
+    message && h('span', { role: 'status', className: 'qpu-notice' }, message));
+}
+
+export function parseLimits(drafts) {
+  const limits = {};
+  for (const [id, draft] of Object.entries(drafts)) {
+    const row = {};
+    for (const key of ['contextWindow', 'maxTokens']) {
+      if (draft[key] == null || draft[key] === '') continue;
+      const n = Number(draft[key]);
+      if (!Number.isSafeInteger(n) || n < 1) throw new RangeError(id);
+      row[key] = n;
+    }
+    if (row.maxTokens > row.contextWindow) throw new RangeError(id);
+    if (Object.keys(row).length) limits[id] = row;
+  }
+  return limits;
+}
+
+/** Credentials and per-model settings in DSH Settings → Models. */
 export function ProviderKeyCard() {
   const [ref, setRef] = React.useState('QWENCLOUD_TOKEN_PLAN_API_KEY');
   const [configured, setConfigured] = React.useState(false);
@@ -2208,7 +2322,8 @@ export function ProviderKeyCard() {
       status.text === ''
         ? null
         : React.createElement('span', { className: `qpu-inline-status${statusClass}`, role: 'status' }, status.text)),
-    React.createElement('p', { className: 'qpu-notice qpu-key-hint' }, translate('key.hint')));
+    React.createElement('p', { className: 'qpu-notice qpu-key-hint' }, translate('key.hint')),
+    React.createElement(ModelLimits));
 }
 
 export function attachProviderUi(ctx, react) {
