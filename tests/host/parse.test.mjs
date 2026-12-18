@@ -97,6 +97,7 @@ test("assembleUsage combines percent, totals, and boosters", () => {
 		addons: [{ remaining: 400, total: 1000 }]
 	});
 	assert.equal(snapshot.plan, "Token Plan · standard");
+	assert.equal(snapshot.ratio, 0.42);
 	assert.equal(snapshot.percent, 42);
 	assert.equal(snapshot.used, 10_500);
 	assert.equal(snapshot.remaining, 14_500);

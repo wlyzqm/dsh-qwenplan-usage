@@ -84,8 +84,8 @@
 ```
 
 - 宿主 `inject`: `["webServer", "credentials"]`；可选的 `settings`、`llm`、`web` 服务通过 `ctx.inject` 接入。**不需要** `systemPrompt`、`subprocess`。
-- 客户端 `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`；注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、`conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页），以及侧栏设置标签页里的端点/模型选择器。
-- 侧栏设置标签页通过 DSH 设置服务编辑供应商端点卡片（`official` / `bailian-cn`，以及自定义端点卡片）与对话可见模型列表；高级 `Config` 键仍可在插件配置面编辑。
+- 客户端 `inject`: `["slots", "locale", "layout", "remote", "remote.settings", "remote.credentials"]`；注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、`conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页）、`settings.models.provider-card` 里的 Qwen API 密钥卡片，以及侧栏设置标签页里的端点/模型选择器。
+- 侧栏设置标签页通过 DSH 设置服务编辑供应商端点行（`official` / `bailian-cn`）与对话可见模型列表；高级 `Config` 键仍可在插件配置面编辑。
 - 不做模型引导：删掉旧插件的 `guidance.js` 与 `systemPrompt` 注入。
 
 ### 4.1 合并供应商（0.2.0）
@@ -93,7 +93,7 @@
 - 来自 `dsh-plugin-qwenai-cloud-cn` 的供应商部分保留路由 ID `qwenai-cloud-cn`、`llm` 适配器、模型发现、Auto review 检测与订阅联网搜索提供者（ID 仍为 `qwenai-cloud-cn`）。
 - 供应商配置位于 `qwenplan-usage` 加载条目的 `providers.<route>` 和 `webSearch` 下；插件把该条目暴露为 `qwenplan-usage` 设置命名空间，供侧栏和 Settings → Models 编辑。
 - `providers.<route>.tokenPlanEndpoint` 选择内置端点 `official`（`token-plan.maas.qianwenaiapi.com`）或 `bailian-cn`（`token-plan.cn-beijing.maas.aliyuncs.com`），两者共用同一个 `QWENCLOUD_TOKEN_PLAN_API_KEY`；不会自动跟随其他主机凭证。只影响模型列表、对话与订阅搜索流量，额度和设备授权仍走千问额度网关。显式配置的自定义 `baseURL` 或 `credentialSources` 保持固定，不会被侧栏覆盖。
-- 侧栏与 DSH 设置 → 模型的供应商卡片内嵌同一套端点/模型面板，通过设置事件同步；端点以卡片呈现，可手动添加 `customEndpoints` 自定义端点卡片，每张卡片带闪电测速按钮（`POST /qwenplan-usage/provider/endpoint-test`，返回延时或失败原因）。模型行显示模型 ID 与快照版本号以区分 DeepSeek 日期快照。
+- 侧栏与 DSH 设置 → 模型的供应商卡片通过设置事件同步；供应商卡片放 Qwen API 密钥，端点和模型选择位于侧栏设置标签页。端点以横向单选行呈现，显示名称与来源、完整地址和测速按钮（`POST /qwenplan-usage/provider/endpoint-test`，返回延时或失败原因）。模型行显示模型 ID、快照版本号和审查状态，便于区分 DeepSeek 日期快照与就绪状态。自定义端点的添加/移除界面暂时移除；配置中显式写出的 `customEndpoints` 仍可解析。
 - 供应商路由位于 `/qwenplan-usage/provider/*`；所有路由共享 `host/routes.js` 的 owner Peer 与同源闸门。
 - 迁移：先停用独立供应商插件，把自定义 `providers` / `webSearch` 设置移到 `qwenplan-usage` 条目下，密钥保存在 DSH 凭据库，并保留原有 `qwenplan-usage/session` 额度授权。
 - 供应商实现与测试来自 MIT 许可的 `dsh-plugin-qwenai-cloud-cn`，已在 `NOTICE` 中注明。
@@ -200,7 +200,7 @@ payload: {
 
 ```
 plan, remainingDays, specCode
-month|week|fiveHour: { percent, used, total, remaining, resetAt }
+month|week|fiveHour: { ratio, percent, used, total, remaining, resetAt }
 addons: [{ name, remaining, total, expireAt }]
 fetchedAt
 ```
@@ -211,8 +211,10 @@ fetchedAt
 
 **渲染**
 
-- 侧边栏图标：六边形 + Q，选中态用 brand 色。
-- 页面：头部（账号、刷新、断开）+ 套餐卡 + 用量卡（百分比 / 剩余 / 总量 / 重置）+ 加油包列表。
+- 侧边栏图标：千问品牌 mark，选中态用 brand 色。
+- 顶栏：品牌、用量/设置分段标签、连接状态、刷新与断开/连接。页面跟随 Harness 的浅色/深色主题（`body[data-ds-dark-theme]`），使用插件自己的配色；不复制预览里的主题切换按钮。
+- 用量页：套餐卡（套餐名/规格徽标、周期、剩余天数、续费方式）、按原始 `ratio` 绘制的腰圆用量环（仅展示百分比取整）、已用/剩余/总额度（缺失值显示 `—`，不显示零）、重置/到期提示、加油包列表与额度授权说明。未连接、加载中、授权中、无订阅、上游失败、授权过期和无用量窗口分别有独立提示。
+- 设置页：横向端点单选行，显示可断行的完整地址和测速；保存端点与保存模型是两个独立动作。模型网格显示已选/总数、按名称/ID/版本搜索、仅看已选开关、勾选时保持行位置、保存后已选项置前、圆点加文字的审查状态（可自动审查 / 未适配 / 待检测 / 请求失败）、单项与批量检测、刷新、全选/清空（搜索中标明作用范围）及忙碌时的禁用态。
 - `autoRenew === false` 时把 `endTime` 标注为“到期”而不是“重置”。
 - 团队版：`seatTiers` 非空时在展开面板追加席位列表；当前无订阅，个人账号看不到任何团队 UI。
 
@@ -333,12 +335,13 @@ dsh-qwenplan-usage/
   lib/host/session.js     # 授权状态机 + 缓存
   lib/host/routes.js      # 同源额度与供应商路由
   lib/host/http.js        # JSON / 同源 / 请求体工具
-  lib/host/llm/           # qwenai-cloud-cn 供应商适配器/配置/发现；endpoints.js 端点卡片
+  lib/host/llm/           # qwenai-cloud-cn 供应商适配器/配置/发现；endpoints.js 端点选项
   lib/host/persist.js     # Auto review 结果持久化
   lib/host/websearch.js   # 订阅联网搜索
   src/client/index.js     # 客户端加载入口
   src/client/usage.js     # 侧边栏页、输入框额度环、设置标签页
-  src/client/provider.js  # 端点卡片/测速、模型选择器、设置卡片面板、输入框样式
+  src/client/provider.js  # 端点行/测速、模型选择器、密钥卡片、输入框样式
+  src/client/icons.js     # 共用描边图标集
   lib/client.js           # esbuild 产物（提交，profile 直接加载）
   scripts/build-client.mjs
   locale/{zh,en}.json

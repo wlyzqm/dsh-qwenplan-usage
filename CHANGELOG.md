@@ -11,9 +11,10 @@ All notable changes to this plugin are documented here. Version numbers follow
   this bundle. The `qwenai-cloud-cn` LLM route keeps its id, per-family
   reasoning shapes, live model discovery, Auto review-safe answer shape, and
   subscription web search.
-- **Sidebar settings**: endpoint cards (`official` / `bailian-cn` plus custom
-  endpoint cards with latency tests), chat-visible model selection, per-model
-  Auto review checks, and forced model-list refresh.
+- **Sidebar settings**: endpoint radio rows (`official` / `bailian-cn` with
+  latency tests), chat-visible model selection with search and a selected-only
+  filter, per-model and batch Auto review checks, and forced model-list
+  refresh.
 - **Display metadata**: localized plugin title/description and icon.
 - **DSH 0.3.0 RC** support (`>=0.3.0-rc.1 <0.3.1-0`).
 
@@ -32,8 +33,11 @@ All notable changes to this plugin are documented here. Version numbers follow
 
 - The Qwen composer capsule no longer shows DSH's compact Models glyph; it
   keeps the model name visible instead.
-- Restyled the usage and settings pages (header, segmented tabs, cards, model
-  picker tiles) and replaced the stale page stylesheet on client reload.
+- Restyled the usage and settings pages to the Qwen Plan visual language:
+  brand top bar with theme-aware palette, plan card, stadium usage gauge drawn
+  from the raw ratio, endpoint radio rows, and a searchable model grid with
+  selected-first ordering after save. The stale page stylesheet is replaced on
+  client reload.
 - Model rows now show the model id and snapshot tag, so multiple dated
   DeepSeek snapshots are distinguishable in the settings card.
 - The endpoint panel is shared with DSH Settings → Models provider card and
@@ -41,11 +45,12 @@ All notable changes to this plugin are documented here. Version numbers follow
 
 ### Endpoints
 
-- Built-in endpoint cards now cover the official domain and Beijing; both use
+- Built-in endpoint choices now cover the official domain and Beijing; both use
   `QWENCLOUD_TOKEN_PLAN_API_KEY`. Automatic cross-host credential adoption is
   removed.
-- Custom endpoint cards can be added and removed; each card has a lightning
-  latency test with failure feedback.
+- Each endpoint row has a latency test with failure feedback. The
+  custom-endpoint add/remove UI is temporarily removed; `customEndpoints`
+  remains supported through configuration.
 
 ### Migrating from `dsh-plugin-qwenai-cloud-cn`
 

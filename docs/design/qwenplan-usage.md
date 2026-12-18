@@ -84,8 +84,8 @@ host plugin (lib/index.js)
 ```
 
 - Host `inject`: `["webServer", "credentials"]`; optional `settings`, `llm`, and `web` services are wired with `ctx.inject`. No `systemPrompt` or `subprocess`.
-- Client `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`; contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`), plus the endpoint/model picker in the sidebar Settings tab.
-- A sidebar Settings tab edits the provider endpoint cards (`official` / `bailian-cn`, plus custom endpoint cards) and the chat-visible model list through DSH's settings service; advanced `Config` keys remain editable from the plugin configuration surface.
+- Client `inject`: `["slots", "locale", "layout", "remote", "remote.settings", "remote.credentials"]`; contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`), the Qwen API-key card in `settings.models.provider-card`, plus the endpoint/model picker in the sidebar Settings tab.
+- A sidebar Settings tab edits the provider endpoint rows (`official` / `bailian-cn`) and the chat-visible model list through DSH's settings service; advanced `Config` keys remain editable from the plugin configuration surface.
 - No model guidance: `guidance.js` and the `systemPrompt` injection are gone.
 
 ### 4.1 Combined provider (0.2.0)
@@ -93,7 +93,7 @@ host plugin (lib/index.js)
 - The provider half from `dsh-plugin-qwenai-cloud-cn` keeps the route id `qwenai-cloud-cn`, the `llm` adapter, model discovery, Auto review probing, and the subscription web-search provider (`qwenai-cloud-cn` id).
 - Provider config lives under `providers.<route>` and `webSearch` on the `qwenplan-usage` loader entry; the plugin exposes that entry as the `qwenplan-usage` settings namespace so the sidebar and Settings → Models can edit it.
 - `providers.<route>.tokenPlanEndpoint` selects the built-in endpoint `official` (`token-plan.maas.qianwenaiapi.com`) or `bailian-cn` (`token-plan.cn-beijing.maas.aliyuncs.com`). Both share `QWENCLOUD_TOKEN_PLAN_API_KEY`; the route never adopts another host's credential automatically. It only changes model-list/chat/web-search traffic; quota and device authorization stay on the Qwen quota gateways. Explicit custom `baseURL` or `credentialSources` stay pinned and are never overridden by the sidebar.
-- The sidebar and DSH Settings → Models provider card embed the same endpoint/model panel and stay synced through settings events. Endpoints are card selectors with `customEndpoints` cards added by hand; each card has a lightning latency button (`POST /qwenplan-usage/provider/endpoint-test`) that reports latency or a failure reason. Model rows show the model id and snapshot tag so dated DeepSeek snapshots are distinguishable.
+- The sidebar and DSH Settings → Models provider card stay synced through settings events; the provider card holds the Qwen API key, while endpoint and model selection live in the sidebar Settings tab. Endpoints are horizontal radio rows showing name/source, full address, and a latency test (`POST /qwenplan-usage/provider/endpoint-test`) that reports latency or a failure reason. Model rows show the model id, snapshot tag, and review status so dated DeepSeek snapshots and readiness states are distinguishable. The custom-endpoint add/remove UI is temporarily removed; explicit `customEndpoints` in configuration still resolves.
 - Provider routes live under `/qwenplan-usage/provider/*`; all routes share the owner-peer and same-origin fence in `host/routes.js`.
 - Migration: disable the standalone provider plugin first, move custom `providers` / `webSearch` settings under the `qwenplan-usage` entry, keep secrets in DSH's credential store, and keep the existing `qwenplan-usage/session` quota grant.
 - The provider implementation and tests are attributed to the MIT-licensed `dsh-plugin-qwenai-cloud-cn` in `NOTICE`.
@@ -202,7 +202,7 @@ Normalization carries over from the old plugin: `quota.monthly × (1 − per1Mon
 
 ```
 plan, remainingDays, specCode
-month|week|fiveHour: { percent, used, total, remaining, resetAt }
+month|week|fiveHour: { ratio, percent, used, total, remaining, resetAt }
 addons: [{ name, remaining, total, expireAt }]
 fetchedAt
 ```
@@ -213,8 +213,10 @@ fetchedAt
 
 **Rendering**
 
-- Sidebar icon: a hexagon with a Q; the brand color marks the active panel.
-- Page: header (account, refresh, sign out) + plan card + usage card (percent / remaining / total / reset) + booster list.
+- Sidebar icon: the Qwen mark; the brand color marks the active panel.
+- Top bar: brand, Usage/Settings segmented tabs, connection status, refresh, and disconnect/connect. The page follows Harness light/dark (`body[data-ds-dark-theme]`) with the plugin palette; the preview theme toggle is not reproduced.
+- Usage page: plan card (plan name/spec badge, period, remaining days, renewal), a stadium usage gauge drawn from the raw `ratio` with a rounded display percent, used/remaining/total credits (missing values render `—`, never zero), reset/expiry text, booster list, and the quota/authorization note. Disconnected, loading, authorizing, no-subscription, upstream-error, expired-authorization, and missing-window states each have their own notice.
+- Settings page: endpoint radio rows with a breakable full URL and latency test; endpoint save and model save are separate actions. The model grid shows selected/total count, search by name/ID/version, a selected-only switch, stable row positions while toggling, selected-first ordering after save, dot-plus-text review states (ready / unverified / pending / request failed), single and batch checks, refresh, select/clear (scope named while searching), and disabled states while busy.
 - When `autoRenew === false`, label `endTime` as an **expiry**, not a reset.
 - Team edition: when `seatTiers` is non-empty, append a seat list to the expanded panel; with no subscription today, personal accounts see no team UI at all.
 
@@ -335,12 +337,13 @@ dsh-qwenplan-usage/
   lib/host/session.js     # authorization state machine + cache
   lib/host/routes.js      # same-origin usage + provider routes
   lib/host/http.js        # JSON / origin / body helpers
-  lib/host/llm/           # qwenai-cloud-cn provider adapter/config/discovery; endpoints.js endpoint cards
+  lib/host/llm/           # qwenai-cloud-cn provider adapter/config/discovery; endpoints.js endpoint options
   lib/host/persist.js     # Auto review result persistence
   lib/host/websearch.js   # subscription web search
   src/client/index.js     # client loader entry
   src/client/usage.js     # sidebar page, composer ring, settings tab
-  src/client/provider.js  # endpoint cards/latency test, model picker, settings-card panel, composer styling
+  src/client/provider.js  # endpoint rows/latency test, model picker, key card, composer styling
+  src/client/icons.js     # shared stroke icon set
   lib/client.js           # esbuild artifact (committed; profiles load it directly)
   scripts/build-client.mjs
   locale/{zh,en}.json

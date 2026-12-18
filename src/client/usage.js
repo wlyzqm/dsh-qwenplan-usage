@@ -5,6 +5,8 @@
  * Everything it reads comes from the host's same-origin /qwenplan-usage/*
  * routes, so the account token never enters the browser.
  */
+import { createIcon } from "./icons.js";
+
 export function createUsageModule({ react, reactDom, attachProviderUi, ProviderSettings, ProviderKeyCard }) {
 
 	const NS = "dsh-qwenplan-usage";
@@ -12,9 +14,13 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 	const CONSOLE_URL = "https://platform.qianwenai.com/home";
 	let ctxRef = null;
 	const BASE = "/qwenplan-usage";
+	const E = react.createElement;
+	const Icon = createIcon(react);
 
 	const zh = {
 		"nav": "千问 Token Plan",
+		"brand.name": "千问",
+		"brand.product": "Token Plan",
 		"tab.usage": "用量",
 		"tab.settings": "设置",
 		"settings.unavailable": "当前宿主的设置服务不可用。",
@@ -38,26 +44,47 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 		"page.denied": "上次授权被拒绝，可以重新发起。",
 		"page.error": "读取失败：{{message}}",
 		"page.retry": "重试",
+		"page.loading": "读取中…",
+		"page.loadingTitle": "正在读取千问 Token Plan",
+		"page.loadingShort": "读取中…",
+		"page.connectTitle": "连接千问账号",
+		"page.authorizingTitle": "等待授权",
+		"page.authorizing": "授权中…",
+		"page.errorTitle": "读取用量失败",
+		"page.statusFailed": "请求失败",
+		"page.noSubscriptionTitle": "没有有效的 Token Plan 订阅",
 		"section.plan": "套餐",
 		"section.usage": "用量",
 		"section.boosters": "加油包",
-		"section.about": "关于",
+		"section.about": "额度与授权",
 		"plan.daysLeft": "剩余 {{days}} 天",
 		"plan.period": "{{start}} 至 {{end}}",
+		"plan.periodLabel": "套餐周期",
+		"plan.remainingLabel": "剩余时间",
+		"plan.renewLabel": "续费方式",
+		"plan.daysUnit": "天",
 		"plan.autoRenew": "自动续费",
 		"plan.manualRenew": "手动续费",
 		"plan.status": "状态",
 		"usage.monthly": "本月用量",
 		"usage.weekly": "本周用量",
+		"usage.fiveHour": "近 5 小时用量",
 		"usage.remaining": "剩余 {{left}}",
 		"usage.total": "共 {{total}}",
 		"usage.resetAt": "{{time}}重置",
 		"usage.expireAt": "{{time}}到期",
 		"usage.noWindow": "上游没有返回用量窗口，请稍后刷新。",
+		"usage.used": "已用额度",
+		"usage.remainingLabel": "剩余额度",
+		"usage.totalLabel": "总额度",
+		"usage.unit": "单位 · Credits",
+		"usage.gaugeAria": "{{label}}已用额度",
+		"usage.gaugeValue": "已用约 {{percent}}%",
 		"boosters.empty": "没有有效的加油包。",
 		"boosters.one": "{{name}}：剩余 {{left}} / {{total}}，{{time}}到期",
 		"boosters.plain": "剩余 {{left}} / {{total}}{{expiry}}",
-		"about.text": "额度来自千问 Token Plan 网关，账号授权由官方 CLI 的 device flow 完成；插件不读取浏览器 Cookie，也不安装任何 CLI。",
+		"boosters.expiry": "{{time}}到期",
+		"about.text": "套餐用量、剩余 Credits 和加油包信息来自千问 Token Plan 网关。账号通过官方 CLI 的设备授权流程连接，插件不读取浏览器 Cookie，也不安装 CLI。",
 		"soon": "{{n}} 分钟后",
 		"hours": "{{n}} 小时后",
 		"days": "{{n}} 天后",
@@ -74,10 +101,12 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 		"pop.updated": "更新于 {{time}}"
 	};
 	const en = {
+		"nav": "Qwen Token Plan",
+		"brand.name": "Qwen",
+		"brand.product": "Token Plan",
 		"tab.usage": "Usage",
 		"tab.settings": "Settings",
 		"settings.unavailable": "The host settings service is unavailable.",
-		"nav": "Qwen Token Plan",
 		"page.title": "Qwen Token Plan",
 		"page.subtitle": "Qwen AI Platform usage, remaining Credits, and boosters",
 		"page.connected": "Connected",
@@ -98,26 +127,47 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 		"page.denied": "The last authorization was denied. You can start again.",
 		"page.error": "Failed to read usage: {{message}}",
 		"page.retry": "Retry",
+		"page.loading": "Loading…",
+		"page.loadingTitle": "Reading Qwen Token Plan",
+		"page.loadingShort": "Loading…",
+		"page.connectTitle": "Connect a Qwen account",
+		"page.authorizingTitle": "Waiting for approval",
+		"page.authorizing": "Authorizing…",
+		"page.errorTitle": "Could not read usage",
+		"page.statusFailed": "Request failed",
+		"page.noSubscriptionTitle": "No active Token Plan subscription",
 		"section.plan": "Plan",
 		"section.usage": "Usage",
 		"section.boosters": "Boosters",
-		"section.about": "About",
+		"section.about": "Quota & authorization",
 		"plan.daysLeft": "{{days}} days left",
 		"plan.period": "{{start}} – {{end}}",
+		"plan.periodLabel": "Plan period",
+		"plan.remainingLabel": "Time left",
+		"plan.renewLabel": "Renewal",
+		"plan.daysUnit": "days",
 		"plan.autoRenew": "Auto-renew",
 		"plan.manualRenew": "Manual renewal",
 		"plan.status": "Status",
 		"usage.monthly": "This month",
 		"usage.weekly": "This week",
+		"usage.fiveHour": "Last 5 hours",
 		"usage.remaining": "{{left}} left",
 		"usage.total": "of {{total}}",
 		"usage.resetAt": "resets {{time}}",
 		"usage.expireAt": "expires {{time}}",
 		"usage.noWindow": "The upstream returned no usage window; refresh later.",
+		"usage.used": "Used",
+		"usage.remainingLabel": "Remaining",
+		"usage.totalLabel": "Total",
+		"usage.unit": "Unit · Credits",
+		"usage.gaugeAria": "{{label}} used",
+		"usage.gaugeValue": "About {{percent}}% used",
 		"boosters.empty": "No valid booster packs.",
 		"boosters.one": "{{name}}: {{left}} / {{total}} left, expires {{time}}",
 		"boosters.plain": "{{left}} / {{total}} left{{expiry}}",
-		"about.text": "Quota comes from the Qwen Token Plan gateway. The account is authorized with the official CLI's device flow; this plugin never reads browser cookies and installs no CLI.",
+		"boosters.expiry": "expires {{time}}",
+		"about.text": "Quota, remaining Credits, and booster packs come from the Qwen Token Plan gateway. The account is connected through the official CLI device authorization flow; this plugin never reads browser cookies and installs no CLI.",
 		"soon": "in {{n}}m",
 		"hours": "in {{n}}h",
 		"days": "in {{n}}d",
@@ -136,147 +186,289 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 
 	const CSS_ID = "dsh-qwenplan-usage/page.css";
 	const PAGE_CSS = `
-.qpu-page{display:block;height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-size:14px;line-height:1.55}
-.qpu-page-column{display:flex;flex-direction:column;gap:18px;width:100%;max-width:860px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 48px;box-sizing:border-box}
-.qpu-page-column>*{flex:none;min-width:0}
-.qpu-page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
-.qpu-page-heading{display:flex;align-items:center;gap:12px;min-width:0}
-.qpu-hero-mark{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:none;border-radius:12px;border:1px solid var(--dsw-alias-border-l1);background:linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,var(--dsw-alias-bg-layer-1)),var(--dsw-alias-bg-layer-1))}
-.qpu-page-title{margin:0;font-size:21px;line-height:28px;font-weight:600;letter-spacing:-.01em}
-.qpu-page-subtitle{margin:4px 0 0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary)}
-.qpu-page-side{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.qpu-account{display:inline-flex;align-items:center;gap:8px;min-height:32px;max-width:100%;padding:4px 12px 4px 5px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:var(--dsw-alias-bg-layer-1);font-size:13px;color:var(--dsw-alias-label-primary)}
-.qpu-account>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qpu-avatar{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}
-.qpu-tabs{display:inline-flex;align-self:flex-start;gap:2px;padding:3px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
-.qpu-tab{border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);padding:6px 16px;min-height:32px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease,box-shadow 120ms ease}
-.qpu-tab:hover{color:var(--dsw-alias-label-primary)}
-.qpu-tab[aria-pressed=true]{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px var(--dsw-alias-border-l1)}
-.qpu-card{box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:14px;padding:18px 20px;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.qpu-card-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--dsw-alias-brand-primary) 8%,var(--dsw-alias-bg-layer-1)),var(--dsw-alias-bg-layer-1) 62%)}
-.qpu-card-about{padding:14px 18px;background:transparent;box-shadow:none}
-.qpu-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
-.qpu-card-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
-.qpu-card-title{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--dsw-alias-label-primary)}
-.qpu-notice{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary)}
-.qpu-notice-error{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-state-error-primary)}
-.qpu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px 20px}
-.qpu-field{display:flex;flex-direction:column;gap:3px;min-width:0}
-.qpu-field-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-.qpu-field-value{font-size:15px;line-height:22px;font-weight:500;overflow-wrap:anywhere}
-.qpu-bar{position:relative;box-sizing:border-box;height:10px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 8%,transparent);overflow:hidden}
-.qpu-bar-fill{height:100%;border-radius:999px;transition:width .4s ease}
-.qpu-bar-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.qpu-percent{font-size:28px;line-height:1.1;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.qpu-bar-meta{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-.qpu-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
-.qpu-list-item{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;line-height:20px;padding:10px 0;border-top:1px solid var(--dsw-alias-border-l1)}
-.qpu-list-item:first-child{border-top:none;padding-top:0}
-.qpu-list-item:last-child{padding-bottom:0}
-.qpu-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.qpu-button{min-height:32px;padding:5px 14px;border:none;border-radius:8px;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));color:var(--dsw-alias-label-primary-foreground,#fff);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:filter 120ms ease,opacity 120ms ease}
-.qpu-button:hover:not(:disabled){filter:brightness(.96)}
-.qpu-button:disabled{opacity:.45;cursor:default}
-.qpu-ghost{min-height:32px;padding:5px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
-.qpu-ghost:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}
-.qpu-ghost:disabled{opacity:.45;cursor:default}
-.qpu-url{display:block;font-size:12px;line-height:1.6;word-break:break-all;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;padding:12px 14px;text-decoration:none}
-.qpu-url:hover{border-color:var(--dsw-alias-brand-primary)}
-.qpu-inline-status{font-size:12px;line-height:18px}
-.qpu-inline-status.is-ok{color:var(--dsw-alias-state-success-primary,#15803d)}
-.qpu-inline-status.is-error{color:var(--dsw-alias-state-error-primary)}
-.qpu-pinned-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-secondary);word-break:break-all}
-.qpu-settings{display:flex;flex-direction:column;gap:14px;min-width:0}
-.qpu-settings .qpu-card{box-shadow:none}
-.qpu-endpoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
-.qpu-endpoint-option{position:relative;display:flex;align-items:stretch;gap:6px;padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-base);transition:border-color 120ms ease,box-shadow 120ms ease,background-color 120ms ease}
-.qpu-endpoint-option.is-selected{border-color:var(--dsw-alias-brand-primary);box-shadow:0 0 0 1px var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base))}
-.qpu-endpoint-option.is-locked{opacity:.72}
-.qpu-endpoint-select{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;padding:9px 9px 9px 8px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.qpu-endpoint-select:disabled{cursor:default}
-.qpu-endpoint-radio{flex:none;width:16px;height:16px;margin-top:1px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base)}
-.qpu-endpoint-option.is-selected .qpu-endpoint-radio{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);box-shadow:inset 0 0 0 3px var(--dsw-alias-bg-base)}
-.qpu-endpoint-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.qpu-endpoint-name{font-size:13px;line-height:18px;font-weight:600}
-.qpu-endpoint-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
-.qpu-endpoint-hint{font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary)}
-.qpu-endpoint-side{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:34px;padding-right:4px}
-.qpu-lightning{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);cursor:pointer}
-.qpu-lightning:hover:not(:disabled){color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}
-.qpu-lightning:disabled{cursor:default;opacity:.6}
-.qpu-lightning.is-ok{color:var(--dsw-alias-state-success-primary,#15803d)}
-.qpu-lightning.is-fail{color:var(--dsw-alias-state-error-primary)}
-.qpu-lightning-spinner{width:11px;height:11px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:qpu-spin .7s linear infinite}
-.qpu-latency{font-size:10px;line-height:14px;font-variant-numeric:tabular-nums;max-width:72px;text-align:center;overflow-wrap:anywhere}
-.qpu-latency.is-ok{color:var(--dsw-alias-state-success-primary,#15803d)}
-.qpu-latency.is-fail{color:var(--dsw-alias-state-error-primary)}
-.qpu-remove-endpoint{width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:15px;line-height:1;cursor:pointer}
-.qpu-remove-endpoint:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary)}
-.qpu-add-endpoint{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px dashed var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-base)}
-.qpu-field-row{display:flex;flex-direction:column;gap:4px;min-width:0}
-.qpu-input{width:100%;min-width:0;box-sizing:border-box;min-height:34px;padding:6px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px}
-.qpu-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;border-color:var(--dsw-alias-brand-primary)}
-.qpu-picker{display:flex;flex-direction:column;gap:12px;min-width:0}
-.qpu-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-.qpu-picker-toggle{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.qpu-picker-chevron{flex:none;width:12px;font-size:11px;color:var(--dsw-alias-label-secondary)}
-.qpu-picker-count{flex:none;font-size:12px;line-height:18px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.qpu-picker-hint{margin-top:-4px}
-.qpu-model-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px;max-height:min(52vh,420px);overflow:auto;padding:2px}
-.qpu-model-row{display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;box-sizing:border-box;padding:7px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base);transition:border-color 120ms ease,background-color 120ms ease}
-.qpu-model-row.is-checked{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l2));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 4%,var(--dsw-alias-bg-base))}
-.qpu-model-label{flex:1;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer}
-.qpu-model-label input{flex:none;accent-color:var(--dsw-alias-brand-primary)}
-.qpu-model-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
-.qpu-model-name-row{display:flex;align-items:center;gap:5px;min-width:0}
-.qpu-model-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:500}
-.qpu-version-chip{flex:none;padding:0 5px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent);color:var(--dsw-alias-brand-primary);font-size:10px;line-height:14px;font-variant-numeric:tabular-nums}
-.qpu-model-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;line-height:14px;color:var(--dsw-alias-label-secondary)}
-.qpu-review-badge{flex:none;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 6px;border-radius:999px;font-size:10.5px;line-height:16px}
-.qpu-review-badge.is-ok{color:var(--dsw-alias-state-success-primary,#15803d);background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#15803d) 10%,transparent)}
-.qpu-review-badge.is-warn{color:var(--dsw-alias-state-warning-primary,#c2410c);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c2410c) 10%,transparent)}
-.qpu-model-test{flex:none;min-width:38px;min-height:26px;padding:2px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer}
-.qpu-model-test:hover:not(:disabled){color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-secondary)}
-.qpu-model-test:disabled{opacity:.5;cursor:default}
-.qpu-model-test.is-pass{color:var(--dsw-alias-state-success-primary,#15803d);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary,#15803d) 45%,transparent)}
-.qpu-model-test.is-fail{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,transparent)}
-.qpu-picker-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.qpu-picker-note{font-size:12px;color:var(--dsw-alias-label-secondary)}
-.qpu-picker-spacer{flex:1 1 auto}
-.qpu-picker-state{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px dashed var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-base)}
+.qpu-page,.qpu-key-card{
+  color-scheme:light;
+  --qpu-bg:#f7f8fc;--qpu-surface:#fff;--qpu-bar:#fff;--qpu-ink:#191c32;--qpu-text:#393e58;--qpu-muted:#697089;
+  --qpu-border:#e2e5f0;--qpu-hair:#ebedf5;--qpu-accent:#514cdd;--qpu-accent-ink:#4843d3;
+  --qpu-plan:#eeeeff;--qpu-plan-edge:#d5d5ff;--qpu-chosen:#f5f5ff;--qpu-chosen-edge:#c8c9fd;
+  --qpu-edge-hover:#9b9eef;--qpu-accent-hover:#403bc1;--qpu-subtle:#f3f5fa;--qpu-tag:#ededff;
+  --qpu-brand:#564de6;--qpu-brand2:#736cf7;--qpu-meter:#6660ee;--qpu-meter-track:#e8e9f8;
+  --qpu-positive:#147960;--qpu-green:#20a67c;--qpu-low:#747b92;--qpu-neutral:#a4aaba;
+  --qpu-stamp:#fff;--qpu-wave:#726bf5;--qpu-wave2:#504ce4;
+  --qpu-faint:#f0f1f8;--qpu-disabled:#797f97;--qpu-focus:#685ef0;
+  --qpu-warning:#b45309;--qpu-error:#c14a50;
+  --qpu-outer:0 2px 5px #22276103,0 1px 1px #23256302;
+  --qpu-r:18px;--qpu-speed:150ms ease-out;
+}
+body[data-ds-dark-theme] .qpu-page,body[data-ds-dark-theme] .qpu-key-card{
+  color-scheme:dark;
+  --qpu-bg:#12131b;--qpu-surface:#1b1d29;--qpu-bar:#191a25;--qpu-ink:#f1f2ff;--qpu-text:#d0d2e6;--qpu-muted:#a6abc4;
+  --qpu-border:#33364b;--qpu-hair:#2b2f42;--qpu-accent:#a8a3ff;--qpu-accent-ink:#bbb7ff;
+  --qpu-plan:#2b2c56;--qpu-plan-edge:#464778;--qpu-chosen:#272946;--qpu-chosen-edge:#515687;
+  --qpu-edge-hover:#8e8bda;--qpu-accent-hover:#dbdaff;--qpu-subtle:#272a3a;--qpu-tag:#34365c;
+  --qpu-brand:#9992ff;--qpu-brand2:#c0bcff;--qpu-meter:#9d97ff;--qpu-meter-track:#36384f;
+  --qpu-positive:#78d6b7;--qpu-green:#4dc99f;--qpu-low:#a2a7be;--qpu-neutral:#797f9c;
+  --qpu-stamp:#42437e;--qpu-wave:#adaaff;--qpu-wave2:#9388ff;
+  --qpu-faint:#282b3b;--qpu-disabled:#9296ad;--qpu-focus:#b6affe;
+  --qpu-warning:#f0b35c;--qpu-error:#ff8a93;
+  --qpu-outer:none;
+}
+.qpu-page{display:block;height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;background:var(--qpu-bg);color:var(--qpu-ink);font:14px/1.5 "Inter","Segoe UI Variable Text","Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;box-sizing:border-box}
+.qpu-page *,.qpu-key-card,.qpu-key-card *{box-sizing:border-box}
+.qpu-page h1,.qpu-page h2,.qpu-page p,.qpu-page dl,.qpu-page dd,.qpu-page dt,.qpu-key-card h2,.qpu-key-card p{margin:0}
+.qpu-page :where(button,input),.qpu-key-card :where(button,input){font:inherit;color:inherit;letter-spacing:inherit}
+.qpu-page :where(button),.qpu-key-card :where(button){background:transparent;cursor:pointer;border:0;padding:0;white-space:nowrap}
+.qpu-page :where(button:disabled),.qpu-key-card :where(button:disabled){cursor:default}
+.qpu-page :where(a){color:inherit;text-decoration:none}
+.qpu-page button,.qpu-page input,.qpu-option,.qpu-model,.qpu-search,.qpu-tab{transition:color var(--qpu-speed),border-color var(--qpu-speed),outline-color var(--qpu-speed)}
+.qpu-page :is(button,input,a):focus-visible,.qpu-key-card :is(button,input):focus-visible,.qpu-pop :is(button,a):focus-visible{outline:2px solid var(--qpu-focus,var(--dsw-alias-brand-primary,#635cf6));outline-offset:3px}
+.qpu-icon{width:17px;height:17px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.qpu-icon-small{width:15px;height:15px}
+.qpu-wrap{width:min(1072px,calc(100% - 96px));margin-inline:auto}
+.qpu-mast{background:var(--qpu-bar);border-bottom:1px solid var(--qpu-border)}
+.qpu-mast-inner{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:82px;gap:20px}
+.qpu-brand{display:flex;align-items:center;gap:10px;font-size:21px;line-height:1.2;font-weight:650;letter-spacing:-.5px;white-space:nowrap;color:var(--qpu-ink)}
+.qpu-brand svg{width:36px;height:36px;margin-left:-1px;flex:none}
+.qpu-brand b{font-weight:680;letter-spacing:.1px}
+.qpu-tabs{display:flex;justify-content:center;padding:4px;gap:2px;border-radius:999px;border:1px solid var(--qpu-hair);background:var(--qpu-subtle)}
+.qpu-tab{display:flex;align-items:center;justify-content:center;height:33px;gap:8px;color:var(--qpu-muted);padding:0 22px;border:1px solid transparent;font-size:14px;font-weight:500;border-radius:999px}
+.qpu-tab[aria-pressed=true]{background:var(--qpu-surface);color:var(--qpu-accent-ink);border-color:var(--qpu-border);font-weight:600;box-shadow:var(--qpu-outer)}
+.qpu-tab:hover{color:var(--qpu-accent-ink)}
+.qpu-tab[aria-pressed=true]:hover{border-color:var(--qpu-edge-hover)}
+.qpu-tools{display:flex;align-items:center;justify-content:flex-end;gap:19px;font-size:13px;color:var(--qpu-text)}
+.qpu-status{display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:500;color:var(--qpu-text)}
+.qpu-status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--qpu-green);box-shadow:0 0 0 3px color-mix(in srgb,var(--qpu-green) 11%,transparent)}
+.qpu-status.is-off:before{background:var(--qpu-neutral);box-shadow:none}
+.qpu-vr{height:16px;width:1px;flex:none;background:var(--qpu-border)}
+.qpu-control{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;color:var(--qpu-muted);font-weight:450}
+.qpu-control:hover:not(:disabled){color:var(--qpu-accent-ink)}
+.qpu-control:disabled{opacity:.55}
+.qpu-main{padding:32px 0 42px}
+.qpu-card{background:var(--qpu-surface);box-shadow:var(--qpu-outer);border:1px solid var(--qpu-border);border-radius:var(--qpu-r)}
+.qpu-card+.qpu-card{margin-top:20px}
+.qpu-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.qpu-plan{position:relative;overflow:hidden;background:var(--qpu-plan);border-color:var(--qpu-plan-edge);padding:32px 38px 35px;isolation:isolate;box-shadow:none}
+.qpu-plan h1{font-size:28px;font-weight:650;line-height:1.25;letter-spacing:-.8px;display:flex;gap:11px;align-items:center;flex-wrap:wrap}
+.qpu-pro{background:var(--qpu-stamp);color:var(--qpu-accent-ink);font-weight:650;font-size:14px;line-height:25px;letter-spacing:.05px;padding:0 12px;border-radius:999px;margin-top:3px}
+.qpu-plan dl{display:flex;align-items:center;gap:0;margin-top:30px}
+.qpu-plan dl>div{padding:0 38px;position:relative;min-width:0}
+.qpu-plan dl>div:first-child{padding-left:0}
+.qpu-plan dl>div+div:before{content:"";position:absolute;width:1px;left:0;top:6px;bottom:4px;background:color-mix(in srgb,var(--qpu-accent) 17%,transparent)}
+.qpu-plan dt{font-size:13px;color:color-mix(in srgb,var(--qpu-text) 74%,var(--qpu-accent) 26%);line-height:20px}
+.qpu-plan dd{font-size:16px;font-weight:550;margin-top:5px;line-height:24px}
+.qpu-plan dd.qpu-date{font-size:17px;letter-spacing:.15px}
+.qpu-date i{color:var(--qpu-muted);margin:0 6px;font-size:14px;font-style:normal;font-weight:400}
+.qpu-days{font-size:20px;letter-spacing:-.35px;margin-right:4px}
+.qpu-plan-art{width:45%;height:100%;top:0;right:0;position:absolute;pointer-events:none;z-index:-1}
+.qpu-usage-card{padding:29px 37px 35px}
+.qpu-title{display:flex;align-items:center;gap:10px}
+.qpu-title .qpu-icon:first-child{width:20px;height:20px;color:var(--qpu-accent)}
+.qpu-section-name{font-size:18px;line-height:26px;font-weight:620;letter-spacing:-.25px}
+.qpu-unit{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--qpu-muted)}
+.qpu-usage-data{display:grid;grid-template-columns:1.3fr 1fr 1fr .83fr;align-items:center;gap:30px;margin-top:29px}
+.qpu-gauge{position:relative;display:grid;place-items:center;width:178px;height:94px;color:var(--qpu-ink)}
+.qpu-gauge svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:7;stroke-linecap:round}
+.qpu-gauge-track{stroke:var(--qpu-meter-track)}
+.qpu-gauge-arc{stroke:var(--qpu-meter);transition:stroke-dasharray .4s ease}
+.qpu-gauge.is-warning .qpu-gauge-arc{stroke:var(--qpu-warning)}
+.qpu-gauge.is-critical .qpu-gauge-arc{stroke:var(--qpu-error)}
+.qpu-gauge span{font-size:37px;font-weight:640;letter-spacing:-1.5px;line-height:1;display:inline-flex;align-items:baseline;gap:2px}
+.qpu-gauge small{font-size:22px;font-weight:580;letter-spacing:-.35px}
+.qpu-measure{position:relative}
+.qpu-measure+.qpu-measure:before{content:"";width:1px;position:absolute;background:var(--qpu-border);left:-37%;height:43px;top:50%;transform:translateY(-50%)}
+.qpu-measure:last-child:before{left:-46%}
+.qpu-measure dt{font-size:14px;display:flex;align-items:center;gap:8px;color:var(--qpu-muted)}
+.qpu-measure dd{font-size:33px;font-weight:590;letter-spacing:-.75px;line-height:1.28;margin-top:6px;display:flex;align-items:baseline;gap:2px}
+.qpu-measure dd small{font-size:23px;font-weight:510}
+.qpu-balance dd{color:var(--qpu-accent-ink)}
+.qpu-about{display:flex;align-items:flex-start;gap:12px;margin:28px 4px 0;color:var(--qpu-muted);font-size:13px;line-height:1.85}
+.qpu-about .qpu-icon{margin-top:2px;width:19px;height:19px}
+.qpu-about h2{font-size:14px;font-weight:550;color:var(--qpu-text);line-height:23px;letter-spacing:0;margin-bottom:3px}
+.qpu-about p{margin:0}
+.qpu-section{padding:25px 28px}
+.qpu-section-head{min-height:36px}
+.qpu-section-intro{display:flex;flex-direction:column;gap:0;min-width:0}
+.qpu-subtitle{font-size:13px;color:var(--qpu-muted);margin-top:5px;line-height:1.65}
+.qpu-actions{display:flex;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap}
+.qpu-action{display:flex;align-items:center;justify-content:center;height:35px;padding:0 14px;border-radius:10px;gap:6px;font-size:13px;font-weight:500;border:1px solid var(--qpu-border);color:var(--qpu-text);background:var(--qpu-surface)}
+.qpu-action:hover:not(:disabled){border-color:var(--qpu-edge-hover);color:var(--qpu-accent-ink)}
+.qpu-action:disabled{cursor:default;opacity:.55}
+.qpu-action.qpu-link{padding:0 6px;background:transparent;color:var(--qpu-accent-ink);border:none}
+.qpu-action.qpu-link:hover:not(:disabled){border-color:transparent;outline:none}
+.qpu-action.qpu-link:disabled{opacity:.45}
+.qpu-action.qpu-primary{background:var(--qpu-accent);color:var(--qpu-surface);border-color:transparent;padding:0 18px;font-weight:550}
+.qpu-action.qpu-primary:hover:not(:disabled){border-color:var(--qpu-accent-hover);color:var(--qpu-surface);outline:1px solid var(--qpu-accent-hover)}
+.qpu-action.qpu-primary:disabled{opacity:1;color:var(--qpu-disabled);background:var(--qpu-faint);outline:none}
+.qpu-option-wrap{margin-top:19px;display:grid;gap:9px}
+.qpu-option{display:flex;align-items:center;min-height:62px;border:1px solid var(--qpu-border);border-radius:12px;padding:9px 16px;gap:14px;background:var(--qpu-surface)}
+.qpu-option.is-selected{border-color:var(--qpu-chosen-edge);background:var(--qpu-chosen)}
+.qpu-option.is-selected .qpu-endpoint-name{color:var(--qpu-accent-ink)}
+.qpu-option:hover,.qpu-option:focus-within{border-color:var(--qpu-edge-hover)}
+.qpu-option.is-locked{opacity:.72}
+.qpu-option-main{flex:1;min-width:0;display:grid;grid-template-columns:17px minmax(166px,21%) 1fr;align-items:center;cursor:pointer;column-gap:13px}
+.qpu-endpoint-name{font-size:14px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.qpu-endpoint-source{font-size:12px;line-height:18px;margin-top:1px;color:var(--qpu-muted);display:block;font-weight:400}
+.qpu-page :where(code){font:12.5px/1.4 "Cascadia Mono","Consolas","SFMono-Regular",monospace;color:var(--qpu-muted);font-variant-ligatures:none;overflow-wrap:anywhere}
+.qpu-endpoint-address{color:var(--qpu-text);font-size:13px}
+.qpu-option-side{display:flex;align-items:center;gap:8px;flex:none}
+.qpu-test{display:flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:0 4px;font-size:13px;color:var(--qpu-muted);border:1px solid transparent;border-radius:8px;flex:none}
+.qpu-test:hover:not(:disabled){color:var(--qpu-accent-ink)}
+.qpu-test:disabled{opacity:.55}
+.qpu-test .qpu-icon{width:15px;height:15px}
+.qpu-option.is-selected .qpu-test{color:var(--qpu-accent-ink)}
+.qpu-latency{font-size:11px;line-height:15px;font-variant-numeric:tabular-nums;max-width:130px;text-align:right;overflow-wrap:anywhere;color:var(--qpu-muted)}
+.qpu-latency.is-ok{color:var(--qpu-positive)}
+.qpu-latency.is-fail{color:var(--qpu-error)}
+.qpu-option-delete{display:flex;align-items:center;justify-content:center;padding:4px;color:var(--qpu-muted);border-radius:6px}
+.qpu-option-delete:hover{color:var(--qpu-error)}
+.qpu-option-delete .qpu-icon{width:16px;height:16px}
+.qpu-check{position:relative;width:17px;height:17px;display:grid;place-items:center;flex:none}
+.qpu-check input{width:17px;height:17px;padding:0;margin:0;appearance:none;-webkit-appearance:none;background:var(--qpu-surface);border:1.4px solid color-mix(in srgb,var(--qpu-low) 55%,var(--qpu-surface));border-radius:5px;display:block;flex:none}
+.qpu-check input[type=radio]{border-radius:50%}
+.qpu-check input:checked{background:var(--qpu-accent);border-color:var(--qpu-accent)}
+.qpu-check input[type=radio]:checked{background:var(--qpu-surface);border:1.75px solid var(--qpu-accent)}
+.qpu-check input:disabled{opacity:.55}
+.qpu-check-mark{position:absolute;inset:0;display:none;pointer-events:none}
+.qpu-check input:checked+.qpu-check-mark{display:block}
+.qpu-check-dot:after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--qpu-accent)}
+.qpu-check-mark .qpu-icon{position:absolute;inset:0;width:100%;height:100%;padding:1px;color:var(--qpu-surface);stroke-width:3}
+.qpu-models{padding:25px 28px 0}
+.qpu-models-top{padding-bottom:16px}
+.qpu-fold{display:flex;align-items:center;gap:10px;border-radius:6px;color:inherit}
+.qpu-fold:hover{color:var(--qpu-accent-ink)}
+.qpu-fold .qpu-arrow{width:16px;height:16px;color:var(--qpu-muted);transition:transform var(--qpu-speed)}
+.qpu-fold[aria-expanded=false] .qpu-arrow{transform:rotate(-90deg)}
+.qpu-count{border-radius:999px;font-size:12.5px;line-height:24px;color:var(--qpu-accent-ink);background:var(--qpu-plan);font-weight:550;padding:0 10px;white-space:nowrap}
+.qpu-choice-tools{display:flex;align-items:center;gap:18px}
+.qpu-search{height:35px;display:flex;align-items:center;gap:8px;min-width:110px;width:204px;padding:0 11px;border-radius:10px;border:1px solid var(--qpu-border);color:var(--qpu-muted);background:var(--qpu-surface)}
+.qpu-search:focus-within,.qpu-search:hover{border-color:var(--qpu-edge-hover)}
+.qpu-search input{padding:0;border:0;background:none;outline:none;min-width:0;width:100%;font-size:13px;color:var(--qpu-text)}
+.qpu-search input::placeholder{color:var(--qpu-low)}
+.qpu-switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--qpu-text);white-space:nowrap;cursor:pointer}
+.qpu-switch-box{position:relative;display:inline-flex;flex:none}
+.qpu-switch input{appearance:none;-webkit-appearance:none;margin:0;border:0;position:relative;width:30px;height:18px;background:color-mix(in srgb,var(--qpu-muted) 34%,var(--qpu-surface));border-radius:999px;display:block;flex:none}
+.qpu-switch-knob{position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;pointer-events:none;transition:transform var(--qpu-speed)}
+.qpu-switch input:checked{background:var(--qpu-accent)}
+.qpu-switch input:checked+.qpu-switch-knob{transform:translateX(12px)}
+.qpu-switch input:disabled{opacity:.55}
+.qpu-scroll{max-height:482px;overflow:auto;overscroll-behavior:auto;border-radius:4px}
+.qpu-scroll::-webkit-scrollbar{width:5px}
+.qpu-scroll::-webkit-scrollbar-thumb{border-radius:6px;background:var(--qpu-border)}
+.qpu-scroll::-webkit-scrollbar-track{background:transparent}
+.qpu-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:7px 16px;margin:1px 0;padding-right:4px}
+.qpu-model{display:flex;align-items:center;min-width:0;gap:14px;min-height:62px;padding:8px 11px 8px 13px;border-radius:11px;border:1px solid transparent;background:var(--qpu-surface);position:relative}
+.qpu-model.is-checked{background:var(--qpu-chosen);border-color:var(--qpu-chosen-edge)}
+.qpu-model:hover,.qpu-model:focus-within{border-color:var(--qpu-edge-hover)}
+.qpu-model-main{display:flex;align-items:center;cursor:pointer;gap:13px;min-width:0;flex:1}
+.qpu-identity{min-width:0;display:flex;flex-direction:column}
+.qpu-model-name{font-size:14.5px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:600;letter-spacing:-.08px;line-height:20px;overflow-wrap:anywhere}
+.qpu-version{background:var(--qpu-tag);color:var(--qpu-accent-ink);font-size:11.5px;line-height:18px;border-radius:999px;letter-spacing:.2px;font-weight:550;padding:0 7px;white-space:nowrap}
+.qpu-model.is-checked .qpu-version{background:var(--qpu-stamp)}
+.qpu-model-id{display:block;font-size:12px;line-height:17px;margin-top:2px;color:var(--qpu-muted);overflow-wrap:anywhere}
+.qpu-review{display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--qpu-muted);font-size:12px;line-height:18px;flex:none}
+.qpu-review:before{content:"";border-radius:50%;height:5px;width:5px;background:var(--qpu-neutral);flex:none}
+.qpu-review.is-ok{color:var(--qpu-positive)}
+.qpu-review.is-ok:before{background:var(--qpu-green)}
+.qpu-review.is-error{color:var(--qpu-error)}
+.qpu-review.is-error:before{background:var(--qpu-error)}
+.qpu-model .qpu-test{font-size:12.5px;padding:0 5px;min-height:26px;color:color-mix(in srgb,var(--qpu-accent-ink) 68%,var(--qpu-muted))}
+.qpu-model .qpu-test:hover:not(:disabled){border-color:var(--qpu-chosen-edge);color:var(--qpu-accent-ink)}
+.qpu-model-empty{grid-column:1/-1;font-size:14px;color:var(--qpu-muted);padding:28px 0 40px;text-align:center;margin:0}
+.qpu-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--qpu-hair);padding:17px 0 19px;margin-top:14px}
+.qpu-footer>.qpu-actions{gap:20px}
+.qpu-footer .qpu-control{color:var(--qpu-text);min-height:32px}
+.qpu-footer .qpu-control:hover:not(:disabled){color:var(--qpu-accent-ink)}
+.qpu-footer .qpu-control:disabled{opacity:.55}
+.qpu-footer .qpu-action{height:36px;min-width:94px}
+.qpu-footer-end{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0;flex-wrap:wrap}
+.qpu-picker-note{font-size:12px;color:var(--qpu-muted);overflow-wrap:anywhere}
+.qpu-picker-state{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px dashed var(--qpu-border);border-radius:12px;background:var(--qpu-surface);font-size:13px;line-height:20px}
 .qpu-picker-state-copy{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .qpu-picker-state-title{font-size:13px;line-height:20px}
-.qpu-picker-state-title.is-error{color:var(--dsw-alias-state-error-primary)}
-.qpu-picker-state-detail{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-.qpu-picker-spinner{width:14px;height:14px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;animation:qpu-spin .8s linear infinite}
+.qpu-picker-state-title.is-error{color:var(--qpu-error)}
+.qpu-picker-state-detail{font-size:12px;line-height:18px;color:var(--qpu-muted)}
+.qpu-picker-spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--qpu-border);border-top-color:var(--qpu-accent);border-radius:50%;animation:qpu-spin .8s linear infinite;flex:none}
+.qpu-state-card{padding:28px 30px}
+.qpu-state-title{display:flex;align-items:center;gap:10px;font-size:18px;line-height:26px;font-weight:620;letter-spacing:-.25px}
+.qpu-state-title .qpu-icon{width:20px;height:20px;color:var(--qpu-accent)}
+.qpu-state-copy{margin-top:10px;font-size:13px;line-height:1.8;color:var(--qpu-muted);overflow-wrap:anywhere}
+.qpu-state-actions{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qpu-loading-row{display:flex;align-items:center;gap:8px}
+.qpu-url{display:block;margin-top:14px;font-size:12px;line-height:1.6;word-break:break-all;color:var(--qpu-ink);background:var(--qpu-bg);border:1px solid var(--qpu-border);border-radius:10px;padding:11px 13px;text-decoration:none;transition:border-color var(--qpu-speed),color var(--qpu-speed)}
+.qpu-url:hover{border-color:var(--qpu-edge-hover);color:var(--qpu-accent-ink)}
+.qpu-pinned-url{display:inline-block;margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;padding:3px 8px;border-radius:6px;background:var(--qpu-subtle);color:var(--qpu-muted);word-break:break-all}
+.qpu-custom-hint{font-size:12px;line-height:18px;color:var(--qpu-muted)}
+.qpu-boosters{padding:25px 28px}
+.qpu-booster-list{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
+.qpu-booster-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--qpu-hair)}
+.qpu-booster-row:first-child{border-top:none;padding-top:0}
+.qpu-booster-row:last-child{padding-bottom:0}
+.qpu-booster-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.qpu-booster-name{font-size:13px;font-weight:550;color:var(--qpu-text);overflow-wrap:anywhere}
+.qpu-booster-expiry{font-size:12px;line-height:18px;color:var(--qpu-muted)}
+.qpu-booster-value{font-size:15px;font-weight:590;color:var(--qpu-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qpu-booster-value b{color:var(--qpu-accent-ink);font-weight:590}
+.qpu-booster-value small{font-size:12px;font-weight:500;color:var(--qpu-muted);margin-left:4px}
+.qpu-confirm{width:min(410px,calc(100% - 32px));border-radius:18px;border:1px solid var(--qpu-border);background:var(--qpu-surface);padding:24px;color:var(--qpu-ink);box-shadow:0 14px 60px #080b311c}
+.qpu-confirm::backdrop{background:#16183640}
+.qpu-confirm h2{font-size:18px;line-height:26px;font-weight:620;letter-spacing:-.25px}
+.qpu-confirm p{margin-top:8px;color:var(--qpu-muted);font-size:13px;line-height:1.8}
+.qpu-confirm .qpu-actions{justify-content:flex-end;margin-top:22px}
+.qpu-field{display:grid;gap:6px;margin-top:14px;font-size:13px;color:var(--qpu-text)}
+.qpu-field input{padding:10px 12px;border:1px solid var(--qpu-border);background:var(--qpu-bg);border-radius:10px;min-width:0;color:var(--qpu-ink)}
+.qpu-field input:hover{border-color:var(--qpu-edge-hover)}
+.qpu-field input:focus-visible{outline:2px solid var(--qpu-focus);outline-offset:2px;border-color:var(--qpu-edge-hover)}
+.qpu-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.qpu-card-heading{display:flex;flex-direction:column;gap:4px;min-width:0}
+.qpu-card-title{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--qpu-ink)}
+.qpu-notice{margin:0;font-size:13px;line-height:20px;color:var(--qpu-muted);overflow-wrap:anywhere}
+.qpu-notice-error{margin:0;font-size:13px;line-height:20px;color:var(--qpu-error);overflow-wrap:anywhere}
+.qpu-field-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.qpu-field-label{font-size:12px;line-height:18px;color:var(--qpu-muted)}
+.qpu-input{width:100%;min-width:0;box-sizing:border-box;min-height:35px;padding:7px 11px;border:1px solid var(--qpu-border);border-radius:10px;background:var(--qpu-bg);color:var(--qpu-ink);font:inherit;font-size:13px;transition:border-color var(--qpu-speed),outline-color var(--qpu-speed)}
+.qpu-input:hover{border-color:var(--qpu-edge-hover)}
+.qpu-input:focus-visible{outline:2px solid var(--qpu-focus);outline-offset:2px;border-color:var(--qpu-edge-hover)}
+.qpu-button{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:0 18px;border:1px solid transparent;border-radius:10px;background:var(--qpu-accent,var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary)));color:var(--qpu-surface,#fff);font:inherit;font-size:13px;font-weight:550;cursor:pointer;transition:color var(--qpu-speed),border-color var(--qpu-speed),outline-color var(--qpu-speed),background-color var(--qpu-speed)}
+.qpu-button:hover:not(:disabled){border-color:var(--qpu-accent-hover,var(--dsw-alias-brand-primary));outline:1px solid var(--qpu-accent-hover,var(--dsw-alias-brand-primary))}
+.qpu-button:disabled{cursor:default;color:var(--qpu-disabled,var(--dsw-alias-label-secondary));background:var(--qpu-faint,var(--dsw-alias-bg-layer-1));opacity:.75}
+.qpu-ghost{min-height:32px;padding:5px 12px;border:1px solid var(--qpu-border,var(--dsw-alias-border-l2));border-radius:8px;background:var(--qpu-surface,var(--dsw-alias-bg-base));color:var(--qpu-ink,var(--dsw-alias-label-primary));font:inherit;font-size:13px;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease}
+.qpu-ghost:hover:not(:disabled){border-color:var(--qpu-edge-hover,var(--dsw-alias-brand-primary));color:var(--qpu-accent-ink,var(--dsw-alias-brand-primary))}
+.qpu-ghost:disabled{opacity:.45;cursor:default}
+.qpu-inline-status{font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.qpu-inline-status.is-ok{color:var(--qpu-positive,var(--dsw-alias-state-success-primary,#15803d))}
+.qpu-inline-status.is-error{color:var(--qpu-error,var(--dsw-alias-state-error-primary))}
+.qpu-key-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--qpu-border);border-radius:12px;background:var(--qpu-surface);box-shadow:var(--qpu-outer)}
+.qpu-key-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--qpu-muted);white-space:nowrap}
+.qpu-key-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--qpu-border)}
+.qpu-key-status.is-ok{color:var(--qpu-positive)}
+.qpu-key-status.is-missing{color:var(--qpu-warning)}
+.qpu-key-status.is-ok .qpu-key-dot,.qpu-key-status.is-missing .qpu-key-dot{background:currentColor}
+.qpu-key-hint{margin-top:-2px;font-size:12px}
 /* DSH provider rows render the provider-card seat even while collapsed; show
    the key form only inside an expanded row, like the DeepSeek API editor. */
 li:not([class*="rowCardOpen"]) .qpu-key-card{display:none}
 li:has(.qpu-key-card) > [class$="_editor"] > [class*="advancedHint"]{display:none}
-.qpu-key-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1)}
-.qpu-key-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.qpu-key-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--dsw-alias-border-l2)}
-.qpu-key-status.is-ok{color:var(--dsw-alias-state-success-primary,#15803d)}
-.qpu-key-status.is-missing{color:var(--dsw-alias-state-warning-primary,#c2410c)}
-.qpu-key-status.is-ok .qpu-key-dot,.qpu-key-status.is-missing .qpu-key-dot{background:currentColor}
-.qpu-key-hint{margin-top:-2px;font-size:12px}
 .qpu-ring-root{display:inline-flex;align-items:center;gap:0}
 .qpu-ring-button{display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:none;border-radius:999px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 .qpu-ring-button:hover{background:none}
 .qpu-ring{display:block;width:34px;height:18px}
-.qpu-ring-track{fill:none;stroke:#d4d5ec;stroke-width:1.4}
-.qpu-ring-arc{fill:none;stroke:#635cf6;stroke-width:1.4;stroke-linecap:round;transition:stroke-dasharray .4s ease}
+.qpu-ring-track{fill:none;stroke:#e8e9f8;stroke-width:1.4}
+.qpu-ring-arc{fill:none;stroke:#6660ee;stroke-width:1.4;stroke-linecap:round;transition:stroke-dasharray .4s ease}
 .qpu-ring.is-warning .qpu-ring-arc{stroke:var(--dsw-alias-state-warning-primary)}
 .qpu-ring.is-critical .qpu-ring-arc{stroke:var(--dsw-alias-state-error-primary)}
 .qpu-ring.is-idle .qpu-ring-arc{stroke:var(--dsw-alias-label-secondary)}
 .qpu-ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:18px;flex:none}
-.qpu-ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;color:#393b61;pointer-events:none}
-body[data-ds-dark-theme] .qpu-ring-track{stroke:#494c7e}
-body[data-ds-dark-theme] .qpu-ring-arc{stroke:#9f9aff}
-body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
-.qpu-spinner{display:inline-block;flex:none;border:2px solid color-mix(in srgb,var(--dsw-alias-border-l1) 70%,var(--dsw-alias-bg-layer-1));border-top-color:#665CEE;border-radius:50%;animation:qpu-spin .8s linear infinite}
+.qpu-ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;color:#191c32;pointer-events:none}
+body[data-ds-dark-theme] .qpu-ring-track{stroke:#36384f}
+body[data-ds-dark-theme] .qpu-ring-arc{stroke:#9d97ff}
+body[data-ds-dark-theme] .qpu-ring-label{color:#f1f2ff}
+.qpu-spinner{display:inline-block;flex:none;border:2px solid color-mix(in srgb,var(--qpu-border,var(--dsw-alias-border-l1)) 70%,var(--qpu-surface,var(--dsw-alias-bg-layer-1)));border-top-color:var(--qpu-accent,#665CEE);border-radius:50%;animation:qpu-spin .8s linear infinite}
 @keyframes qpu-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.qpu-spinner,.qpu-picker-spinner,.qpu-lightning-spinner{animation-duration:2.4s}.qpu-bar-fill,.qpu-ring-arc{transition:none}}
+@media (prefers-reduced-motion:reduce){
+  .qpu-page *,.qpu-key-card *{transition:none!important}
+  .qpu-spinner,.qpu-picker-spinner{animation-duration:2.4s}
+  .qpu-gauge-arc,.qpu-ring-arc{transition:none}
+}
 .qpu-pop{position:fixed;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;inline-size:min(300px,calc(100dvw - 16px));max-block-size:min(65dvh,420px);overflow:auto;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 12px 32px rgba(0,0,0,.18)}
 .qpu-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .qpu-pop-title{font-size:14px;font-weight:600}
@@ -288,32 +480,143 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 .qpu-pop-bar-fill{height:100%;border-radius:4px}
 .qpu-pop-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .qpu-pop-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.qpu-icon{display:block;color:var(--dsw-alias-label-secondary)}
-.qpu-icon.is-active{color:var(--dsw-alias-brand-primary)}
-.qpu-bar-meta,.qpu-notice-error,.qpu-list-item{overflow-wrap:anywhere;min-width:0}
 .qpu-pop-close{min-inline-size:32px;min-block-size:32px}
-.qpu-page :is(button,select):focus-visible,.qpu-settings :is(button,input):focus-visible,.qpu-pop :is(button,a):focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#635cf6);outline-offset:2px}
-@media(max-width:560px),(pointer:coarse){
-  .qpu-page-column{padding:18px 12px 32px;gap:12px}
-  .qpu-card{padding:14px;gap:10px}
-  .qpu-tabs{width:100%;box-sizing:border-box}
-  .qpu-tab{flex:1;min-height:40px}
-  .qpu-page :is(.qpu-button,.qpu-ghost,.qpu-input,.qpu-model-test,.qpu-lightning),.qpu-pop :is(.qpu-pop-close,.qpu-ghost,.qpu-button),.qpu-ring-button{min-height:44px}
-  .qpu-model-test,.qpu-lightning{min-width:44px}
-  .qpu-model-row{min-height:52px}
-  .qpu-endpoint-grid{grid-template-columns:1fr}
-  .qpu-picker-actions .qpu-button{margin-left:auto}
+.qpu-page :is(.qpu-button,.qpu-ghost,.qpu-input,.qpu-test),.qpu-pop :is(.qpu-pop-close,.qpu-ghost,.qpu-button),.qpu-ring-button{transition:color var(--qpu-speed,150ms ease-out),border-color var(--qpu-speed,150ms ease-out),background-color var(--qpu-speed,150ms ease-out)}
+@media(max-width:1080px){
+  .qpu-wrap{width:calc(100% - 56px)}
+  .qpu-mast-inner{grid-template-columns:auto 1fr auto;gap:32px}
+  .qpu-tabs{justify-self:start}
+  .qpu-plan-art{width:34%}
+  .qpu-plan dl>div{padding:0 24px}
+  .qpu-model{gap:8px}
+  .qpu-model-grid{column-gap:8px}
+  .qpu-model-main{gap:9px}
+  .qpu-review{font-size:11.5px}
+  .qpu-model .qpu-test{font-size:12px}
+  .qpu-usage-data{grid-template-columns:1.35fr 1fr 1fr .85fr;gap:18px}
+  .qpu-measure+.qpu-measure:before{left:-29%}
+}
+@media(max-width:940px){
+  .qpu-wrap{width:calc(100% - 40px)}
+  .qpu-mast-inner{gap:18px}
+  .qpu-tools{gap:14px}
+  .qpu-tab{padding:0 15px}
+  .qpu-section,.qpu-models,.qpu-boosters{padding-left:22px;padding-right:22px}
+  .qpu-model-grid{grid-template-columns:1fr}
+  .qpu-model{gap:16px}
+  .qpu-model .qpu-review,.qpu-model .qpu-test{font-size:13px}
+  .qpu-option-main{grid-template-columns:17px 120px 1fr}
+  .qpu-plan{padding:27px}
+  .qpu-plan dl>div{padding:0 20px}
+  .qpu-plan dl>div:last-child{padding-right:0}
+  .qpu-plan-art{right:-2%;width:34%}
+  .qpu-endpoint-address{font-size:12px}
+  .qpu-usage-card{padding:27px}
+  .qpu-measure dd{font-size:28px}
+  .qpu-gauge{width:145px;height:77px}
+  .qpu-gauge span{font-size:30px}
+}
+@media(max-width:790px){
+  .qpu-mast-inner{grid-template-columns:1fr auto;gap:16px;padding:18px 0}
+  .qpu-brand{font-size:19px}
+  .qpu-brand svg{width:30px;height:30px}
+  .qpu-tabs{grid-area:2/1/3/3;justify-self:stretch}
+  .qpu-tab{flex:1}
+  .qpu-main{padding:20px 0 28px}
+  .qpu-plan-art{right:-3%;width:51%;opacity:.78;mask-image:linear-gradient(to right,transparent,#000 35%)}
+  .qpu-plan dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:20px 25px;margin-top:22px}
+  .qpu-plan dl>div{padding:0}
+  .qpu-plan dl>div+div:before{display:none}
+  .qpu-plan dl>div:first-child{grid-column:1/-1}
+  .qpu-usage-data{grid-template-columns:1fr 1fr 1fr;gap:20px}
+  .qpu-gauge{grid-column:1/-1;justify-self:center}
+  .qpu-measure{text-align:center}
+  .qpu-measure dd,.qpu-measure dt{justify-content:center}
+  .qpu-measure+.qpu-measure:before{left:-10px}
+  .qpu-section-head{align-items:stretch;flex-direction:column;gap:13px}
+  .qpu-section-head .qpu-actions{justify-content:flex-end}
+  .qpu-choice-tools{justify-content:space-between}
+  .qpu-option-main{grid-template-columns:17px 1fr;row-gap:3px}
+  .qpu-endpoint-source{display:inline;margin-left:10px}
+  .qpu-endpoint-address{grid-column:2/-1;font-size:12px}
+  .qpu-option{padding-inline:12px}
+  .qpu-search{flex:1}
+  .qpu-footer .qpu-actions{gap:14px}
+}
+@media(max-width:560px){
+  .qpu-wrap{width:calc(100% - 28px)}
+  .qpu-mast-inner{gap:14px 6px}
+  .qpu-brand{font-size:17px;gap:6px}
+  .qpu-brand svg{width:26px;height:26px}
+  .qpu-tools{gap:10px;font-size:12px}
+  .qpu-tools .qpu-control span,.qpu-tools .qpu-vr{display:none}
+  .qpu-tools .qpu-control{width:26px}
+  .qpu-status{gap:6px}
+  .qpu-status:before{width:6px;height:6px}
+  .qpu-card+.qpu-card{margin-top:16px}
+  .qpu-plan,.qpu-usage-card,.qpu-boosters{padding:22px}
+  .qpu-plan h1{font-size:23px}
+  .qpu-plan dd.qpu-date{font-size:15px}
+  .qpu-plan-art{width:51%;height:50%;top:0;right:-4%;mask-image:linear-gradient(to top right,transparent 24%,#000 66%)}
+  .qpu-measure dt{font-size:12px}
+  .qpu-measure dd{font-size:22px}
+  .qpu-measure dd small{font-size:17px}
+  .qpu-measure+.qpu-measure:before{height:31px}
+  .qpu-about{margin:20px 2px 0}
+  .qpu-section,.qpu-models{padding:20px 16px}
+  .qpu-models{padding-bottom:0}
+  .qpu-section-head .qpu-actions{gap:8px}
+  .qpu-action{padding:0 10px}
+  .qpu-action.qpu-link{padding:0}
+  .qpu-option{gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .qpu-option-main{flex:1 1 100%;grid-template-columns:17px 1fr;column-gap:9px}
+  .qpu-endpoint-address{grid-column:2/-1;margin-top:4px}
+  .qpu-endpoint-source{font-size:11px;margin-left:6px}
+  .qpu-option-side{width:100%;justify-content:flex-end;padding-left:26px}
+  .qpu-option .qpu-test{font-size:12px}
+  .qpu-model{display:grid;grid-template-columns:1fr auto;gap:5px;padding:10px;min-height:83px}
+  .qpu-model-main{grid-column:1/2}
+  .qpu-model .qpu-review{grid-column:1/2;grid-row:2;justify-self:start;margin-left:26px;font-size:11.5px}
+  .qpu-model .qpu-test{grid-column:2;grid-row:1/3}
+  .qpu-model-grid{gap:5px}
+  .qpu-scroll{max-height:443px}
+  .qpu-footer{flex-wrap:wrap;gap:14px}
+  .qpu-footer>.qpu-actions{width:100%;justify-content:space-between;gap:8px}
+  .qpu-footer .qpu-vr{display:none}
+  .qpu-footer .qpu-action{width:100%}
+  .qpu-footer .qpu-control{font-size:12px;gap:3px}
+  .qpu-footer-end{width:100%;justify-content:space-between}
+  .qpu-choice-tools{gap:10px}
+  .qpu-title{gap:8px}
+  .qpu-footer>.qpu-actions{flex-wrap:wrap}
+  .qpu-state-card{padding:22px}
+}
+@media(max-width:385px){
+  .qpu-tools{gap:6px}
+  .qpu-tools .qpu-control{width:22px}
+  .qpu-brand{font-size:15px}
+  .qpu-brand svg{width:22px;height:22px}
+  .qpu-section,.qpu-models{padding-inline:12px}
+  .qpu-endpoint-source{display:none}
+  .qpu-count{font-size:11px;padding:0 7px}
+  .qpu-title{gap:6px}
+  .qpu-section-name,.qpu-state-title{font-size:16px}
+  .qpu-plan,.qpu-usage-card,.qpu-boosters{padding:18px}
+  .qpu-plan-art{width:43%;height:42%}
+  .qpu-usage-data{gap:18px 10px}
+  .qpu-measure+.qpu-measure:before{left:-5px}
+  .qpu-measure dd{font-size:20px}
+  .qpu-measure dd small{font-size:14px}
 }
 `;
-	const PAGE_CSS_ID = CSS_ID;
 
 	function installPageStyles() {
 		if (typeof document === "undefined") return () => {};
-		let tag = document.querySelector('style[data-plugin-css="' + PAGE_CSS_ID + '"]');
+		let tag = document.querySelector('style[data-plugin-css="' + CSS_ID + '"]');
 		if (tag === null) {
 			tag = document.createElement("style");
 			tag.dataset.plugin = NS;
-			tag.dataset.pluginCss = PAGE_CSS_ID;
+			tag.dataset.pluginCss = CSS_ID;
 			document.head.appendChild(tag);
 		}
 		tag.textContent = PAGE_CSS;
@@ -353,13 +656,20 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 		return value >= 10000 ? String(Math.round(value / 100) / 10) + "k" : String(Math.round(value));
 	}
 
+	function amountParts(value) {
+		const text = formatCount(value);
+		if (text === undefined) return { main: "—", unit: "" };
+		const match = /^([\d.,]+)([a-zA-Z]*)$/.exec(text);
+		return match ? { main: match[1], unit: match[2] } : { main: text, unit: "" };
+	}
+
 	function formatTime(iso) {
 		if (typeof iso !== "string") return undefined;
 		const at = Date.parse(iso);
 		if (!Number.isFinite(at)) return undefined;
 		const date = new Date(at);
 		const pad = (n) => String(n).padStart(2, "0");
-		return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+		return date.getFullYear() + "." + pad(date.getMonth() + 1) + "." + pad(date.getDate());
 	}
 
 	function until(iso, t) {
@@ -379,6 +689,34 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 		if (percent >= 90) return "var(--dsw-alias-state-error-primary)";
 		if (percent >= 70) return "var(--dsw-alias-state-warning-primary)";
 		return "var(--dsw-alias-state-success-primary)";
+	}
+
+	function usageRatio(usage) {
+		if (!usage) return null;
+		if (typeof usage.ratio === "number" && Number.isFinite(usage.ratio)) {
+			return Math.max(0, Math.min(1, usage.ratio));
+		}
+		if (typeof usage.used === "number" && typeof usage.total === "number" && usage.total > 0) {
+			return Math.max(0, Math.min(1, usage.used / usage.total));
+		}
+		if (typeof usage.percent === "number" && Number.isFinite(usage.percent)) {
+			return Math.max(0, Math.min(1, usage.percent / 100));
+		}
+		return null;
+	}
+
+	function formatPlanLevel(value) {
+		if (typeof value !== "string") return "";
+		const text = value.trim();
+		return text === "" ? "" : text.charAt(0).toUpperCase() + text.slice(1);
+	}
+
+	function planTitleOf(usage, fallback) {
+		if (!usage || typeof usage.plan !== "string" || usage.plan.trim() === "") return fallback;
+		const text = usage.plan.trim();
+		const separator = text.lastIndexOf(" · ");
+		if (separator < 0) return text;
+		return text.slice(0, separator + 3) + formatPlanLevel(text.slice(separator + 3));
 	}
 
 	// ── shared status store: one poller for the icon and the page ──
@@ -469,7 +807,6 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 			"aria-hidden": "true",
 			focusable: "false"
 		},
-			react.createElement("title", null, "Qwen"),
 			react.createElement("defs", null,
 				react.createElement("radialGradient", {
 					id: gradient + "-a", cx: 0, cy: 0, r: 1, gradientUnits: "userSpaceOnUse",
@@ -643,7 +980,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 			onPointerDown: (event) => event.stopPropagation()
 		},
 			react.createElement("div", { className: "qpu-pop-head" },
-				react.createElement("span", { className: "qpu-pop-title" }, usage && usage.plan ? usage.plan : t("page.title")),
+				react.createElement("span", { className: "qpu-pop-title" }, planTitleOf(usage, t("page.title"))),
 				react.createElement("button", {
 					type: "button", className: "qpu-pop-close", "aria-label": t("page.cancel"), onClick: props.onClose
 				}, "\u00d7")),
@@ -704,7 +1041,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 		const ready = readFailure === null && auth.state === "ready";
 		const used = ready && usage && typeof usage.percent === "number" ? usage.percent : null;
 		const remaining = used === null ? null : Math.max(0, Math.min(100, 100 - used));
-		const plan = usage && usage.plan ? usage.plan : t("page.title");
+		const plan = planTitleOf(usage, t("page.title"));
 		const reset = ready && usage ? until(usage.resetAt, t) : undefined;
 		// The first status response has not landed yet: spin instead of drawing
 		// the empty ring, which would read as "no credit" for a moment.
@@ -828,10 +1165,174 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 	}
 
 	// ── usage page ──
-	function Field(label, value, key) {
-		return react.createElement("div", { className: "qpu-field", key },
-			react.createElement("span", { className: "qpu-field-label" }, label),
-			react.createElement("span", { className: "qpu-field-value" }, value === undefined || value === null || value === "" ? "—" : value));
+	let artSeq = 0;
+
+	function AboutSection({ t }) {
+		return E("section", { className: "qpu-about" },
+			E(Icon, { name: "shield" }),
+			E("div", null,
+				E("h2", null, t("section.about")),
+				E("p", null, t("about.text"))));
+	}
+
+	function PlanCard({ usage, t }) {
+		const artRef = react.useRef(null);
+		if (artRef.current === null) artRef.current = "qpu-plan-art-" + (++artSeq);
+		const artId = artRef.current;
+		const rawLevel = usage && typeof usage.specCode === "string" && usage.specCode.trim() !== ""
+			? usage.specCode.trim()
+			: undefined;
+		const badge = rawLevel === undefined ? undefined : formatPlanLevel(rawLevel);
+		let planName = planTitleOf(usage, t("brand.product"));
+		if (rawLevel !== undefined) {
+			const separator = planName.lastIndexOf(" · ");
+			if (separator >= 0 && planName.slice(separator + 3).toLowerCase() === rawLevel.toLowerCase()) {
+				planName = planName.slice(0, separator);
+			}
+			if (planName.toLowerCase() === rawLevel.toLowerCase()) planName = badge;
+		}
+		const showBadge = badge !== undefined && planName !== badge;
+		const start = usage ? formatTime(usage.periodStart) : undefined;
+		const end = usage ? formatTime(usage.periodEnd) : undefined;
+		const days = usage && typeof usage.remainingDays === "number" && Number.isFinite(usage.remainingDays)
+			? String(usage.remainingDays)
+			: undefined;
+		const renew = usage && typeof usage.autoRenew === "boolean"
+			? (usage.autoRenew ? t("plan.autoRenew") : t("plan.manualRenew"))
+			: undefined;
+		const curves = [];
+		for (let index = 0; index < 32; index += 1) {
+			const u = index / 31;
+			curves.push(E("path", {
+				key: index,
+				d: "M -30 " + (205 + u * 115).toFixed(2)
+					+ " C 67 " + (293 - u * 133).toFixed(2) + ", 133 " + (-17 + u * 155).toFixed(2) + ", 250 " + (86 + u * 33).toFixed(2)
+					+ " S 387 " + (133 - u * 294).toFixed(2) + ", 516 " + (-10 + u * 48).toFixed(2)
+			}));
+		}
+		const period = start && end
+			? E(react.Fragment, null, start, E("i", null, "—"), end)
+			: (start || end || "—");
+		const daysValue = days === undefined
+			? "—"
+			: E(react.Fragment, null, E("span", { className: "qpu-days" }, days), t("plan.daysUnit"));
+		return E("section", { className: "qpu-card qpu-plan", "aria-label": t("section.plan") },
+			E("svg", {
+				className: "qpu-plan-art",
+				viewBox: "0 0 440 185",
+				preserveAspectRatio: "none",
+				"aria-hidden": "true"
+			},
+				E("defs", null,
+					E("linearGradient", { id: artId, x1: "0", x2: "1", y1: ".45", y2: ".42" },
+						E("stop", { stopColor: "var(--qpu-wave)", stopOpacity: ".04" }),
+						E("stop", { offset: ".3", stopColor: "var(--qpu-wave)", stopOpacity: ".55" }),
+						E("stop", { offset: ".75", stopColor: "var(--qpu-wave2)", stopOpacity: ".88" }),
+						E("stop", { offset: "1", stopColor: "var(--qpu-wave)", stopOpacity: ".5" }))),
+				E("g", { fill: "none", stroke: "url(#" + artId + ")", strokeWidth: ".88" }, ...curves)),
+			E("h1", null,
+				planName,
+				showBadge ? E("span", { className: "qpu-pro" }, badge) : null),
+			E("dl", null,
+				E("div", null,
+					E("dt", null, t("plan.periodLabel")),
+					E("dd", { className: "qpu-date" }, period)),
+				E("div", null,
+					E("dt", null, t("plan.remainingLabel")),
+					E("dd", null, daysValue)),
+				E("div", null,
+					E("dt", null, t("plan.renewLabel")),
+					E("dd", null, renew === undefined ? "—" : renew))));
+	}
+
+	function Measure({ label, parts, className = "" }) {
+		return E("dl", { className: "qpu-measure" + className },
+			E("dt", null, label),
+			E("dd", null,
+				E("span", null, parts.main),
+				parts.unit === "" ? null : E("small", null, parts.unit)));
+	}
+
+	function UsageCard({ usage, t }) {
+		const ratio = usageRatio(usage);
+		const percent = ratio === null ? null : Math.round(ratio * 100);
+		const warn = percent === null ? "" : percent >= 90 ? " is-critical" : percent >= 70 ? " is-warning" : "";
+		const label = usage.cycle === "weekly"
+			? t("usage.weekly")
+			: usage.cycle === "fiveHour"
+				? t("usage.fiveHour")
+				: t("usage.monthly");
+		const used = amountParts(usage.used);
+		const remaining = amountParts(usage.remaining);
+		const total = amountParts(usage.total);
+		const reset = until(usage.resetAt, t);
+		const resetText = reset
+			? fill(usage.autoRenew === false ? t("usage.expireAt") : t("usage.resetAt"), { time: reset })
+			: undefined;
+		const gaugePath = "M89 4 H131 A43 43 0 0 1 131 90 H47 A43 43 0 0 1 47 4 Z";
+		const headline = E("div", { className: "qpu-row" },
+			E("h2", { className: "qpu-title" },
+				E(Icon, { name: "bars" }),
+				E("span", { className: "qpu-section-name" }, label)),
+			E("span", { className: "qpu-unit" },
+				E("span", null, resetText === undefined ? t("usage.unit") : t("usage.unit") + " · " + resetText)));
+		if (ratio === null || percent === null) {
+			return E("section", { className: "qpu-card qpu-usage-card" },
+				headline,
+				E("p", { className: "qpu-notice", style: { marginTop: "16px" } }, t("usage.noWindow")));
+		}
+		const raw = Math.max(0, Math.min(1, ratio)) * 100;
+		const usedNow = typeof usage.used === "number" && Number.isFinite(usage.used) ? String(usage.used) : String(percent);
+		const max = typeof usage.total === "number" && Number.isFinite(usage.total) ? String(usage.total) : "100";
+		return E("section", { className: "qpu-card qpu-usage-card" },
+			headline,
+			E("div", { className: "qpu-usage-data" },
+				E("div", {
+					className: "qpu-gauge" + warn,
+					role: "meter",
+					"aria-label": fill(t("usage.gaugeAria"), { label }),
+					"aria-valuemin": "0",
+					"aria-valuemax": max,
+					"aria-valuenow": usedNow,
+					"aria-valuetext": fill(t("usage.gaugeValue"), { percent })
+				},
+					E("svg", { viewBox: "0 0 178 94", "aria-hidden": "true" },
+						E("path", { className: "qpu-gauge-track", d: gaugePath }),
+						E("path", {
+							className: "qpu-gauge-arc",
+							d: gaugePath,
+							pathLength: 100,
+							strokeDasharray: raw.toFixed(2) + " " + (100 - raw).toFixed(2)
+						})),
+					E("span", null, String(percent), E("small", null, "%"))),
+				E(Measure, { label: t("usage.used"), parts: used }),
+				E(Measure, { label: t("usage.remainingLabel"), parts: remaining, className: " qpu-balance" }),
+				E(Measure, { label: t("usage.totalLabel"), parts: total })));
+	}
+
+	function BoostersCard({ addons, t }) {
+		if (!Array.isArray(addons) || addons.length === 0) return null;
+		return E("section", { className: "qpu-card qpu-boosters" },
+			E("h2", { className: "qpu-title" },
+				E(Icon, { name: "stack" }),
+				E("span", { className: "qpu-section-name" }, t("section.boosters"))),
+			E("ul", { className: "qpu-booster-list" },
+				...addons.map((pack, index) => {
+					const left = formatCount(pack.remaining);
+					const total = formatCount(pack.total);
+					const expiry = until(pack.expireAt, t);
+					const name = typeof pack.name === "string" && pack.name !== "" ? pack.name : t("section.boosters");
+					return E("li", { key: String(index), className: "qpu-booster-row" },
+						E("div", { className: "qpu-booster-copy" },
+							E("span", { className: "qpu-booster-name" }, name),
+							expiry === undefined
+								? null
+								: E("span", { className: "qpu-booster-expiry" }, fill(t("boosters.expiry"), { time: expiry }))),
+						E("span", { className: "qpu-booster-value" },
+							E("b", null, left === undefined ? "—" : left),
+							" / " + (total === undefined ? "—" : total),
+							E("small", null, "Credits")));
+				})));
 	}
 
 	function UsagePage(props) {
@@ -843,10 +1344,10 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 
 		const auth = snap && snap.auth ? snap.auth : { state: "unknown" };
 		const usage = snap && snap.usage ? snap.usage : null;
-		const state = readFailure !== null ? "error" : auth.state;
+		const loading = snap === null && readFailure === null;
+		const state = readFailure !== null ? "error" : loading ? "loading" : auth.state;
 		const account = auth.user && (auth.user.email || auth.user.aliyunId);
 		const connected = state === "ready";
-		const percent = usage && typeof usage.percent === "number" ? usage.percent : null;
 
 		const withBusy = (action) => async () => {
 			setBusy(true);
@@ -862,16 +1363,16 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 		const refresh = withBusy(() => load(true));
 		const copy = async () => {
 			const text = auth.verificationUrl || "";
-			let copied = false;
+			let copiedNow = false;
 			try {
 				if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
 					await navigator.clipboard.writeText(text);
-					copied = true;
+					copiedNow = true;
 				}
 			} catch {
 				/* fall through: plain HTTP is not a secure context */
 			}
-			if (!copied) {
+			if (!copiedNow) {
 				try {
 					const area = document.createElement("textarea");
 					area.value = text;
@@ -880,142 +1381,164 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 					area.style.opacity = "0";
 					document.body.appendChild(area);
 					area.select();
-					copied = document.execCommand("copy");
+					copiedNow = document.execCommand("copy");
 					document.body.removeChild(area);
 				} catch {
-					copied = false;
+					copiedNow = false;
 				}
 			}
-			if (copied) {
+			if (copiedNow) {
 				setCopied(true);
 				window.setTimeout(() => setCopied(false), 1500);
 			}
 		};
 
-		const header = react.createElement("header", { className: "qpu-page-header" },
-			react.createElement("div", { className: "qpu-page-heading" },
-				react.createElement("span", { className: "qpu-hero-mark" }, react.createElement(QwenMark, { size: 26 })),
-				react.createElement("div", null,
-					react.createElement("h1", { className: "qpu-page-title" }, t("page.title")),
-					react.createElement("p", { className: "qpu-page-subtitle" }, t("page.subtitle")))),
-			react.createElement("div", { className: "qpu-page-side" },
-				react.createElement("span", { className: "qpu-account" },
-					react.createElement("span", { className: "qpu-avatar" }, react.createElement(QwenMark, { size: 16 })),
-					react.createElement("span", null, account || (connected ? t("page.connected") : t("page.signedOut")))),
-				state === "ready"
-					? react.createElement("button", { type: "button", className: "qpu-ghost", disabled: busy, onClick: refresh },
-						busy ? t("page.refreshing") : t("page.refresh"))
-					: null,
-				state === "ready"
-					? react.createElement("button", { type: "button", className: "qpu-ghost", disabled: busy, onClick: signOut }, t("page.signOut"))
-					: null));
+		const statusLabel = loading
+			? t("page.loadingShort")
+			: state === "error"
+				? t("page.statusFailed")
+				: state === "authorizing"
+					? t("page.authorizing")
+					: connected
+						? t("page.connected")
+						: t("page.signedOut");
+		const connection = connected
+			? { label: t("page.signOut"), action: signOut }
+			: state === "authorizing"
+				? { label: t("page.cancel"), action: cancel }
+				: state === "unauthorized" || (state === "unknown" && !loading && readFailure === null)
+					? { label: t("page.connect"), action: connect }
+					: null;
 
-		const nav = react.createElement("nav", { className: "qpu-tabs", "aria-label": t("page.title") },
-			...[[false, "tab.usage"], [true, "tab.settings"]].map(([selected, label]) =>
-				react.createElement("button", { key: label, type: "button", className: "qpu-tab",
-					"aria-pressed": settings === selected, onClick: () => setSettings(selected) }, t(label))));
-		if (settings) return react.createElement("div", { className: "qpu-page" }, react.createElement("div", { className: "qpu-page-column" },
-			header, nav, ctxRef?.remote?.settings ? react.createElement(ProviderSettings) : react.createElement("p", { className: "qpu-notice" }, t("settings.unavailable"))));
-		const children = [header, nav];
+		const header = E("header", { className: "qpu-mast" },
+			E("div", { className: "qpu-wrap qpu-mast-inner" },
+				E("div", { className: "qpu-brand" },
+					E(QwenMark, { size: 34 }),
+					E("span", null, E("b", null, t("brand.name")), " " + t("brand.product"))),
+				E("nav", { className: "qpu-tabs", "aria-label": t("page.title") },
+					E("button", {
+						type: "button", className: "qpu-tab", "aria-pressed": settings === false,
+						onClick: () => setSettings(false)
+					}, E(Icon, { name: "pie" }), E("span", null, t("tab.usage"))),
+					E("button", {
+						type: "button", className: "qpu-tab", "aria-pressed": settings === true,
+						onClick: () => setSettings(true)
+					}, E(Icon, { name: "sliders" }), E("span", null, t("tab.settings")))),
+				E("div", { className: "qpu-tools" },
+					E("span", {
+						className: "qpu-status" + (connected ? "" : " is-off"),
+						title: account || statusLabel,
+						role: "status"
+					}, statusLabel),
+					E("span", { className: "qpu-vr", "aria-hidden": "true" }),
+					E("button", {
+						type: "button", className: "qpu-control",
+						title: t("page.refresh"), "aria-label": t("page.refresh"),
+						disabled: busy, onClick: refresh
+					},
+						E(Icon, { name: "reload", className: "qpu-icon-small" }),
+						E("span", null, busy ? t("page.refreshing") : t("page.refresh"))),
+					connection === null
+						? null
+						: E("button", {
+							type: "button", className: "qpu-control",
+							title: connection.label, "aria-label": connection.label,
+							disabled: busy, onClick: connection.action
+						},
+							E(Icon, { name: "exit", className: "qpu-icon-small" }),
+							E("span", null, connection.label)))));
 
-		if (state === "error") {
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("p", { className: "qpu-notice-error" }, fill(t("page.error"), { message: readFailure || "" })),
-				react.createElement("div", { className: "qpu-actions" },
-					react.createElement("button", { type: "button", className: "qpu-button", onClick: refresh, disabled: busy }, t("page.retry")))));
-			return react.createElement("div", { className: "qpu-page" }, react.createElement("div", { className: "qpu-page-column" }, children));
+		let body;
+		if (settings) {
+			body = ctxRef?.remote?.settings
+				? E(ProviderSettings)
+				: E("p", { className: "qpu-notice" }, t("settings.unavailable"));
+		} else {
+			const children = [];
+			if (state === "loading") {
+				children.push(E("section", { key: "loading", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "shield" }),
+						t("page.loadingTitle")),
+					E("p", { className: "qpu-state-copy qpu-loading-row" },
+						E("span", { className: "qpu-spinner", style: { width: "14px", height: "14px" }, "aria-hidden": "true" }),
+						t("page.loading"))));
+			} else if (state === "error") {
+				children.push(E("section", { key: "error", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "shield" }),
+						t("page.errorTitle")),
+					E("p", { className: "qpu-state-copy" }, fill(t("page.error"), { message: readFailure || "" })),
+					E("div", { className: "qpu-state-actions" },
+						E("button", {
+							type: "button", className: "qpu-action qpu-primary", disabled: busy, onClick: refresh
+						}, t("page.retry")))));
+			} else if (state === "unauthorized" || state === "unknown") {
+				const message = auth.error === "authorization denied"
+					? t("page.denied")
+					: auth.error === "authorization expired"
+						? t("page.expired")
+						: t("page.notConnected");
+				children.push(E("section", { key: "connect", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "exit" }),
+						t("page.connectTitle")),
+					E("p", { className: "qpu-state-copy" }, message),
+					E("div", { className: "qpu-state-actions" },
+						E("button", {
+							type: "button", className: "qpu-action qpu-primary", disabled: busy, onClick: connect
+						}, busy ? t("page.connecting") : t("page.connect")))));
+			} else if (state === "authorizing") {
+				children.push(E("section", { key: "authorizing", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "shield" }),
+						t("page.authorizingTitle")),
+					E("p", { className: "qpu-state-copy" }, t("page.waiting")),
+					E("a", {
+						className: "qpu-url", href: auth.verificationUrl, target: "_blank", rel: "noreferrer"
+					}, auth.verificationUrl),
+					E("div", { className: "qpu-state-actions" },
+						E("button", {
+							type: "button", className: "qpu-action", disabled: busy, onClick: copy
+						}, copied ? t("page.copied") : t("page.copy")),
+						E("button", {
+							type: "button", className: "qpu-action", disabled: busy, onClick: cancel
+						}, t("page.cancel")))));
+			} else if (usage && usage.error) {
+				children.push(E("section", { key: "usage-error", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "shield" }),
+						t("page.errorTitle")),
+					E("p", { className: "qpu-state-copy" },
+						fill(t("page.error"), { message: usage.message || usage.error })),
+					E("div", { className: "qpu-state-actions" },
+						E("button", {
+							type: "button", className: "qpu-action qpu-primary", disabled: busy, onClick: refresh
+						}, t("page.retry")))));
+			} else if (usage && usage.subscribed === false) {
+				children.push(E("section", { key: "no-subscription", className: "qpu-card qpu-state-card" },
+					E("h2", { className: "qpu-state-title" },
+						E(Icon, { name: "shield" }),
+						t("page.noSubscriptionTitle")),
+					E("p", { className: "qpu-state-copy" }, t("page.noSubscription"))));
+			} else if (usage) {
+				children.push(E(PlanCard, { key: "plan", usage, t }));
+				children.push(E(UsageCard, { key: "usage", usage, t }));
+				if (Array.isArray(usage.addons) && usage.addons.length > 0) {
+					children.push(E(BoostersCard, { key: "boosters", addons: usage.addons, t }));
+				}
+			} else {
+				children.push(E("section", { key: "no-data", className: "qpu-card qpu-state-card" },
+					E("p", { className: "qpu-notice" }, t("usage.noWindow"))));
+			}
+			children.push(E(AboutSection, { key: "about", t }));
+			body = children;
 		}
 
-		if (state === "unauthorized" || state === "unknown") {
-			const denied = auth.error === "authorization denied";
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("p", { className: "qpu-notice" }, denied ? t("page.denied") : t("page.notConnected")),
-				react.createElement("div", { className: "qpu-actions" },
-					react.createElement("button", { type: "button", className: "qpu-button", disabled: busy, onClick: connect },
-						busy ? t("page.connecting") : t("page.connect")))));
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("h2", { className: "qpu-card-title" }, t("section.about")),
-				react.createElement("p", { className: "qpu-notice" }, t("about.text"))));
-			return react.createElement("div", { className: "qpu-page" }, react.createElement("div", { className: "qpu-page-column" }, children));
-		}
-
-		if (state === "authorizing") {
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("p", { className: "qpu-notice" }, t("page.waiting")),
-				react.createElement("a", { className: "qpu-url", href: auth.verificationUrl, target: "_blank", rel: "noreferrer" }, auth.verificationUrl),
-				react.createElement("div", { className: "qpu-actions" },
-					react.createElement("button", { type: "button", className: "qpu-ghost", disabled: busy, onClick: copy },
-						copied ? t("page.copied") : t("page.copy")),
-					react.createElement("button", { type: "button", className: "qpu-ghost", disabled: busy, onClick: cancel }, t("page.cancel")))));
-			return react.createElement("div", { className: "qpu-page" }, react.createElement("div", { className: "qpu-page-column" }, children));
-		}
-
-		// ready
-		if (usage && usage.error) {
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("p", { className: "qpu-notice-error" }, fill(t("page.error"), { message: usage.message || usage.error })),
-				react.createElement("div", { className: "qpu-actions" },
-					react.createElement("button", { type: "button", className: "qpu-button", disabled: busy, onClick: refresh },
-						t("page.retry")))));
-		}
-
-		if (usage && usage.subscribed === false) {
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("p", { className: "qpu-notice" }, t("page.noSubscription"))));
-		}
-
-		const planFields = [];
-		if (usage) {
-			if (typeof usage.remainingDays === "number") planFields.push(Field(t("section.plan"), fill(t("plan.daysLeft"), { days: usage.remainingDays }), "days"));
-			const start = formatTime(usage.periodStart);
-			const end = formatTime(usage.periodEnd);
-			if (start && end) planFields.push(Field(t("plan.status"), fill(t("plan.period"), { start, end }), "period"));
-			if (typeof usage.autoRenew === "boolean") planFields.push(Field(t("plan.autoRenew"), usage.autoRenew ? t("plan.autoRenew") : t("plan.manualRenew"), "renew"));
-		}
-		children.push(react.createElement("section", { className: "qpu-card qpu-card-hero" },
-			react.createElement("h2", { className: "qpu-card-title" }, usage && usage.plan ? usage.plan : t("page.title")),
-			planFields.length > 0 ? react.createElement("div", { className: "qpu-grid" }, planFields) : null));
-
-		if (usage) {
-			const left = formatCount(usage.remaining);
-			const total = formatCount(usage.total);
-			const reset = until(usage.resetAt, t);
-			const meta = [];
-			if (left !== undefined) meta.push(fill(t("usage.remaining"), { left }));
-			if (total !== undefined) meta.push(fill(t("usage.total"), { total }));
-			if (reset) meta.push(fill(usage.autoRenew === false ? t("usage.expireAt") : t("usage.resetAt"), { time: reset }));
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("h2", { className: "qpu-card-title" }, usage.cycle === "weekly" ? t("usage.weekly") : t("usage.monthly")),
-				percent === null
-					? react.createElement("p", { className: "qpu-notice" }, t("usage.noWindow"))
-					: react.createElement("div", null,
-						react.createElement("div", { className: "qpu-bar-head" },
-							react.createElement("span", { className: "qpu-percent", style: { color: tone(percent) } }, percent + "%"),
-							react.createElement("span", { className: "qpu-bar-meta" }, meta.join(" · "))),
-						react.createElement("div", { className: "qpu-bar", style: { marginTop: "10px" } },
-							react.createElement("div", { className: "qpu-bar-fill", style: { width: Math.max(0, Math.min(100, percent)) + "%", background: tone(percent) } })))));
-		}
-
-		const boosters = usage && Array.isArray(usage.addons) ? usage.addons : [];
-		if (boosters.length > 0) {
-			children.push(react.createElement("section", { className: "qpu-card" },
-				react.createElement("h2", { className: "qpu-card-title" }, t("section.boosters")),
-				react.createElement("ul", { className: "qpu-list" }, boosters.map((pack, index) => {
-					const left = formatCount(pack.remaining);
-					const total = formatCount(pack.total);
-					const expiry = until(pack.expireAt, t);
-					const text = pack.name && left !== undefined && total !== undefined && expiry
-						? fill(t("boosters.one"), { name: pack.name, left, total, time: expiry })
-						: fill(t("boosters.plain"), { left: left === undefined ? "?" : left, total: total === undefined ? "?" : total, expiry: expiry ? " · " + expiry : "" });
-					return react.createElement("li", { key: String(index), className: "qpu-list-item" }, react.createElement("span", null, text));
-				}))));
-		}
-
-		children.push(react.createElement("section", { className: "qpu-card qpu-card-about" },
-			react.createElement("h2", { className: "qpu-card-title" }, t("section.about")),
-			react.createElement("p", { className: "qpu-notice" }, t("about.text"))));
-
-		return react.createElement("div", { className: "qpu-page" }, react.createElement("div", { className: "qpu-page-column" }, children));
+		const mainChildren = Array.isArray(body) ? body : [body];
+		return E("div", { className: "qpu-page" },
+			header,
+			E("main", { className: "qpu-wrap qpu-main" }, ...mainChildren));
 	}
 
 	function apply(ctx) {
@@ -1082,8 +1605,8 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 		}
 	}
 
-  return {
-    inject: ["slots", "locale", "layout", "remote", "remote.settings", "remote.credentials"],
-    apply,
-  };
+	return {
+		inject: ["slots", "locale", "layout", "remote", "remote.settings", "remote.credentials"],
+		apply,
+	};
 }

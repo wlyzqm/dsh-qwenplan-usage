@@ -6,6 +6,7 @@
  * the route's full offer in a scrolling grid with per-model Auto review
  * checks, a forced listing refresh, and the save that writes `visibleModels`.
  */
+import { createIcon } from './icons.js';
 
 const PACKAGE = 'dsh-qwenplan-usage';
 /** Settings namespace this plugin exposes; also the provider-card slot key. */
@@ -18,14 +19,14 @@ const DICT = {
   zh: {
     endpoint: '模型端点',
     'endpoint.official': '官方域名',
-    'endpoint.officialHint': '千问 AI 平台官方 Token Plan 端点。',
+    'endpoint.officialSource': '千问 AI 平台',
     'endpoint.bailian': '北京',
-    'endpoint.bailianHint': '阿里云百炼北京 Token Plan 端点，使用同一个密钥。',
+    'endpoint.bailianSource': '阿里云百炼',
     'endpoint.split': '旧分流域名',
-    'endpoint.splitHint': '旧版分流域名端点，仅保留给现有配置。',
+    'endpoint.splitSource': '旧版兼容',
     endpointCustom: '自定义端点',
-    endpointCustomHint: '手动添加的兼容端点。',
-    endpointHint: '模型请求使用的端点；额度和设备授权不受影响，密钥仍由 DSH 凭证管理。',
+    endpointCustomSource: '自定义',
+    endpointHint: '切换端点不影响额度和设备授权，密钥仍由 DSH 管理。',
     endpointPinned: '当前端点由高级配置固定，无法在这里切换。',
     endpointFailed: '读取端点设置失败',
     endpointRetry: '重试',
@@ -33,15 +34,6 @@ const DICT = {
     endpointTesting: '测速中…',
     endpointTest: '测速',
     endpointTestFail: '不可达：{{error}}',
-    endpointAdd: '添加自定义端点',
-    endpointName: '名称',
-    endpointNamePlaceholder: '例如：公司中转',
-    endpointURL: '端点地址',
-    endpointURLPlaceholder: 'https://…/compatible-mode/v1',
-    endpointAddConfirm: '添加并选用',
-    endpointCancel: '取消',
-    endpointRemove: '移除',
-    endpointInvalidURL: '请输入 http:// 或 https:// 开头的端点地址',
     endpointSave: '保存端点',
     endpointLoading: '读取端点设置中…',
     'key.title': 'API 密钥',
@@ -59,48 +51,50 @@ const DICT = {
     'key.unavailable': '当前宿主不支持凭证读写',
     'key.hint': '端点与模型选择请在侧边栏「千问 Token Plan → 设置」中修改。',
     unconfigured: '尚未配置供应商。请先保存一个模型端点。',
-    title: '对话里可选的模型',
-    summaryPrefix: '已选',
-    hint: '只会把勾选的模型放进对话选择器。',
+    title: '对话模型',
+    count: '已选 {{picked}} / {{total}}',
+    hint: '勾选的模型会出现在对话选择器中。',
+    searchPlaceholder: '搜索模型或版本',
+    onlySelected: '仅看已选',
     selectAll: '全选',
+    selectAllMatched: '全选匹配项',
     clearAll: '清空',
+    clearAllMatched: '清空匹配项',
     collapse: '收起',
     expand: '展开',
     refresh: '刷新列表',
     refreshBusy: '刷新中…',
     testPicked: '检测已选',
     testingPrefix: '检测中',
-    save: '保存',
+    testedPrefix: '已检测',
+    save: '保存选择',
     saving: '保存中…',
     saved: '已保存',
     savedEndpoint: '端点已保存',
-    addedEndpoint: '端点已添加',
-    removedEndpoint: '端点已移除',
     failed: '保存失败',
     loadFailed: '读取模型列表失败',
     loadingModels: '读取模型列表中…',
     loadFailedHint: '请确认插件宿主已重载，且模型端点可以访问。',
     empty: '端点没有返回可选的对话模型。',
+    emptyFilter: '没有符合条件的模型',
+    emptyOnlySelected: '暂无已选模型，关闭「仅看已选」即可继续选择。',
     check: '检测',
     checking: '检测中…',
-    pass: '审查通过',
-    fail: '未通过',
-    idle: '未检测',
-    badgeOk: '可自动审查',
-    badgeWarn: '未适配自动审查',
+    'review.pending': '待检测',
+    'review.error': '请求失败',
     refreshedPrefix: '已刷新，共',
   },
   en: {
     endpoint: 'Model endpoint',
     'endpoint.official': 'Official domain',
-    'endpoint.officialHint': 'The official Qwen AI Platform Token Plan endpoint.',
+    'endpoint.officialSource': 'Qwen AI Platform',
     'endpoint.bailian': 'Beijing',
-    'endpoint.bailianHint': 'Alibaba Cloud Bailian Beijing Token Plan endpoint, using the same key.',
+    'endpoint.bailianSource': 'Alibaba Cloud Bailian',
     'endpoint.split': 'Legacy split domain',
-    'endpoint.splitHint': 'Retired split-domain endpoint kept for existing configurations.',
+    'endpoint.splitSource': 'Legacy compatibility',
     endpointCustom: 'Custom endpoint',
-    endpointCustomHint: 'A manually added compatible endpoint.',
-    endpointHint: 'Endpoint used for model requests; quota and authorization are unchanged. DSH manages the key.',
+    endpointCustomSource: 'Custom',
+    endpointHint: 'Switching endpoints does not affect quota or device authorization; DSH manages the key.',
     endpointPinned: 'This profile pins its endpoint with advanced configuration; it cannot be changed here.',
     endpointFailed: 'Could not read endpoint settings',
     endpointRetry: 'Retry',
@@ -108,15 +102,6 @@ const DICT = {
     endpointTesting: 'Testing…',
     endpointTest: 'Test latency',
     endpointTestFail: 'Unreachable: {{error}}',
-    endpointAdd: 'Add custom endpoint',
-    endpointName: 'Name',
-    endpointNamePlaceholder: 'e.g. Company mirror',
-    endpointURL: 'Endpoint URL',
-    endpointURLPlaceholder: 'https://…/compatible-mode/v1',
-    endpointAddConfirm: 'Add and use',
-    endpointCancel: 'Cancel',
-    endpointRemove: 'Remove',
-    endpointInvalidURL: 'Enter an endpoint URL starting with http:// or https://',
     endpointSave: 'Save endpoint',
     endpointLoading: 'Reading endpoint settings…',
     'key.title': 'API key',
@@ -134,60 +119,62 @@ const DICT = {
     'key.unavailable': 'Credentials are unavailable on this host',
     'key.hint': 'Endpoint and model selection live in the sidebar under Qwen Token Plan → Settings.',
     unconfigured: 'The provider is not configured. Save a model endpoint first.',
-    title: 'Models offered in chat',
-    summaryPrefix: 'picked',
-    hint: 'Only checked models appear in the chat selector.',
+    title: 'Chat models',
+    count: 'Selected {{picked}} / {{total}}',
+    hint: 'Checked models appear in the chat selector.',
+    searchPlaceholder: 'Search model or version',
+    onlySelected: 'Selected only',
     selectAll: 'Select all',
+    selectAllMatched: 'Select matching',
     clearAll: 'Clear',
+    clearAllMatched: 'Clear matching',
     collapse: 'Collapse',
     expand: 'Expand',
     refresh: 'Refresh list',
     refreshBusy: 'Refreshing…',
     testPicked: 'Check picked',
     testingPrefix: 'Checking',
-    save: 'Save',
+    testedPrefix: 'Checked',
+    save: 'Save selection',
     saving: 'Saving…',
     saved: 'Saved',
     savedEndpoint: 'Endpoint saved',
-    addedEndpoint: 'Endpoint added',
-    removedEndpoint: 'Endpoint removed',
     failed: 'Save failed',
     loadFailed: 'Could not load the model list',
     loadingModels: 'Loading model list…',
     loadFailedHint: 'Check that the plugin host was reloaded and the model endpoint is reachable.',
     empty: 'This endpoint returned no chat models.',
+    emptyFilter: 'No matching models',
+    emptyOnlySelected: 'No models are selected. Turn off “Selected only” to keep choosing.',
     check: 'Check',
     checking: 'Checking…',
-    pass: 'review passes',
-    fail: 'fails',
-    idle: 'not checked',
-    badgeOk: 'auto-review ready',
-    badgeWarn: 'auto-review unverified',
+    'review.pending': 'Not checked',
+    'review.error': 'Request failed',
     refreshedPrefix: 'Refreshed:',
   },
 };
 
 /**
  * Accent tint for the composer model selector when a QwenPlan model is active.
- * Derived from #272ef8 at low mix ratios so the chip fits the neutral surfaces;
- * the badge keeps its own readable pill on the tinted background.
+ * Derived from the Plan palette at low mix ratios so the chip fits the neutral
+ * surfaces; the badge keeps its own readable pill on the tinted background.
  */
 const SELECTOR_CSS = `
 /* QwenPlan capsule: usage ring + version tag + model + effort share one
-   #272ef8-derived surface. Hover changes only outline/text/chevron colors. */
+   Plan palette surface. Hover changes only outline/text/chevron colors. */
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
   --qwen-plan-capsule-bg: #eeeeff;
-  --qwen-plan-capsule-border: #d4d5fe;
-  --qwen-plan-capsule-border-hover: #b9bcff;
-  --qwen-plan-capsule-border-active: #a3a7ff;
+  --qwen-plan-capsule-border: #d5d5ff;
+  --qwen-plan-capsule-border-hover: #9b9eef;
+  --qwen-plan-capsule-border-active: #8e8bda;
   --qwen-plan-badge-bg: #ffffff;
-  --qwen-plan-badge-fg: #3339d5;
-  --qwen-plan-text: #282a41;
-  --qwen-plan-text-hover: #1a1c31;
-  --qwen-plan-muted: #656582;
-  --qwen-plan-muted-hover: #585b78;
-  --qwen-plan-chevron: #777996;
-  --qwen-plan-chevron-hover: #5c60cf;
+  --qwen-plan-badge-fg: #4843d3;
+  --qwen-plan-text: #393e58;
+  --qwen-plan-text-hover: #191c32;
+  --qwen-plan-muted: #697089;
+  --qwen-plan-muted-hover: #5b6179;
+  --qwen-plan-chevron: #697089;
+  --qwen-plan-chevron-hover: #4843d3;
   box-sizing: border-box;
   height: 30px;
   min-width: 0;
@@ -304,17 +291,17 @@ const SELECTOR_CSS = `
 }
 body[data-ds-dark-theme] [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
   --qwen-plan-capsule-bg: #2b2c56;
-  --qwen-plan-capsule-border: #46487b;
-  --qwen-plan-capsule-border-hover: #5c5f9c;
-  --qwen-plan-capsule-border-active: #6e72b3;
-  --qwen-plan-badge-bg: #484988;
-  --qwen-plan-badge-fg: #e0e2ff;
-  --qwen-plan-text: #f5f5ff;
-  --qwen-plan-text-hover: #ffffff;
-  --qwen-plan-muted: #bebfdf;
-  --qwen-plan-muted-hover: #d0d1ea;
-  --qwen-plan-chevron: #bbbfdf;
-  --qwen-plan-chevron-hover: #b9bbf4;
+  --qwen-plan-capsule-border: #464778;
+  --qwen-plan-capsule-border-hover: #8e8bda;
+  --qwen-plan-capsule-border-active: #a8a3ff;
+  --qwen-plan-badge-bg: #42437e;
+  --qwen-plan-badge-fg: #bbb7ff;
+  --qwen-plan-text: #d0d2e6;
+  --qwen-plan-text-hover: #f1f2ff;
+  --qwen-plan-muted: #a6abc4;
+  --qwen-plan-muted-hover: #c3c7dd;
+  --qwen-plan-chevron: #a6abc4;
+  --qwen-plan-chevron-hover: #bbb7ff;
 }
 `;
 
@@ -398,6 +385,7 @@ const OK_BADGE = { text: { en: 'auto-review ready', zh: '可自动审查' }, ton
 const WARN_BADGE = { text: { en: 'auto-review unverified', zh: '未适配自动审查' }, tone: 'warning' };
 
 let React;
+let Icon;
 let ctxRef;
 let translate = (key) => key;
 
@@ -444,19 +432,6 @@ export function canSaveEndpoint(remote, draft) {
   return remote.configured !== true || remote.endpoint !== draft;
 }
 
-/** Normalize one user-entered HTTP(S) endpoint URL, or null when invalid. */
-export function validateEndpointURL(value) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (text === '') return null;
-  try {
-    const url = new URL(text);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    return text.replace(/\/+$/u, '');
-  } catch {
-    return null;
-  }
-}
-
 /** Read the provider's revision for this namespace, if the view offers one. */
 async function readRevision() {
   try {
@@ -491,24 +466,10 @@ function useSettingsSync(handler) {
   }, []);
 }
 
-function BoltIcon() {
-  return React.createElement('svg', {
-    className: 'qpu-bolt',
-    viewBox: '0 0 24 24',
-    width: '14',
-    height: '14',
-    'aria-hidden': 'true',
-    focusable: 'false',
-  }, React.createElement('path', {
-    d: 'M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z',
-    fill: 'currentColor',
-  }));
-}
-
 const ENDPOINT_KEYS = {
-  official: ['endpoint.official', 'endpoint.officialHint'],
-  'bailian-cn': ['endpoint.bailian', 'endpoint.bailianHint'],
-  split: ['endpoint.split', 'endpoint.splitHint'],
+  official: ['endpoint.official', 'endpoint.officialSource'],
+  'bailian-cn': ['endpoint.bailian', 'endpoint.bailianSource'],
+  split: ['endpoint.split', 'endpoint.splitSource'],
 };
 
 function endpointTitle(option) {
@@ -517,63 +478,73 @@ function endpointTitle(option) {
   return keys === undefined ? option.id : translate(keys[0]);
 }
 
-function endpointHint(option) {
-  if (option.custom === true) return translate('endpointCustomHint');
+function endpointSource(option) {
+  if (option.custom === true) return translate('endpointCustomSource');
   const keys = ENDPOINT_KEYS[option.id];
   return keys === undefined ? '' : translate(keys[1]);
 }
 
-/** One endpoint option card with selection and latency test. */
-function EndpointCard({ option, active, locked, busy, test, onSelect, onTest, onRemove }) {
+/** Render a URL with line-break opportunities after dots and before slashes. */
+function BreakableURL({ url }) {
+  const pieces = String(url ?? '').split(/(?<=\.)|(?<=[a-z0-9])(?=\/)/i);
+  const out = [];
+  pieces.forEach((piece, index) => {
+    if (index > 0) out.push(React.createElement('wbr', { key: `w${index}` }));
+    out.push(piece);
+  });
+  return React.createElement(React.Fragment, null, ...out);
+}
+
+/** One endpoint row with a radio, aligned address, and latency test. */
+function EndpointRow({ option, active, locked, busy, test, onSelect, onTest }) {
   const title = endpointTitle(option);
-  const hint = endpointHint(option);
-  const testStatus = test?.status;
-  const resultText = testStatus === 'ok'
+  const source = endpointSource(option);
+  const status = test?.status;
+  const resultText = status === 'ok'
     ? `${test.latencyMs} ms`
-    : testStatus === 'fail'
+    : status === 'fail'
       ? translate('endpointTestFail').replace('{{error}}', () => String(test.error ?? ''))
-      : '';
+      : status === 'running'
+        ? translate('endpointTesting')
+        : '';
   return React.createElement('div', {
-    className: `qpu-endpoint-option${active ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`,
-    role: 'radio',
-    'aria-checked': active ? 'true' : 'false',
+    className: `qpu-option${active ? ' is-selected' : ''}${locked ? ' is-locked' : ''}`,
   },
-  React.createElement('button', {
-    type: 'button',
-    className: 'qpu-endpoint-select',
-    disabled: locked || busy,
-    title: translate('endpointSelect'),
-    onClick: () => onSelect(option.id),
-  },
-  React.createElement('span', { className: 'qpu-endpoint-radio', 'aria-hidden': 'true' }),
-  React.createElement('span', { className: 'qpu-endpoint-copy' },
-    React.createElement('span', { className: 'qpu-endpoint-name' }, title),
-    React.createElement('span', { className: 'qpu-endpoint-url' }, option.baseURL),
-    hint === '' ? null : React.createElement('span', { className: 'qpu-endpoint-hint' }, hint))),
-  React.createElement('div', { className: 'qpu-endpoint-side' },
+  React.createElement('label', { className: 'qpu-option-main' },
+    React.createElement('span', { className: 'qpu-check' },
+      React.createElement('input', {
+        type: 'radio',
+        name: 'qpu-endpoint',
+        checked: active,
+        disabled: locked || busy === true,
+        'aria-label': `${translate('endpointSelect')} ${title}`,
+        onChange: () => onSelect(option.id),
+      }),
+      React.createElement('span', { className: 'qpu-check-mark qpu-check-dot', 'aria-hidden': 'true' })),
+    React.createElement('span', { className: 'qpu-endpoint-name' },
+      title,
+      React.createElement('span', { className: 'qpu-endpoint-source' }, source)),
+    React.createElement('code', { className: 'qpu-endpoint-address' },
+      React.createElement(BreakableURL, { url: option.baseURL }))),
+  React.createElement('div', { className: 'qpu-option-side' },
+    resultText === ''
+      ? null
+      : React.createElement('span', {
+        className: `qpu-latency${status === 'ok' ? ' is-ok' : status === 'fail' ? ' is-fail' : ''}`,
+        role: 'status',
+      }, resultText),
     React.createElement('button', {
       type: 'button',
-      className: `qpu-lightning${testStatus === 'ok' ? ' is-ok' : testStatus === 'fail' ? ' is-fail' : ''}`,
-      title: translate('endpointTest'),
+      className: 'qpu-test',
+      title: status === 'running' ? translate('endpointTesting') : translate('endpointTest'),
       'aria-label': `${translate('endpointTest')} ${title}`,
-      disabled: testStatus === 'running',
+      disabled: status === 'running',
       onClick: () => onTest(option),
-    }, testStatus === 'running'
-      ? React.createElement('span', { className: 'qpu-lightning-spinner', 'aria-hidden': 'true' })
-      : React.createElement(BoltIcon)),
-    resultText === '' ? null : React.createElement('span', {
-      className: `qpu-latency${testStatus === 'fail' ? ' is-fail' : ' is-ok'}`,
-      role: 'status',
-    }, resultText),
-    option.custom === true && !locked
-      ? React.createElement('button', {
-        type: 'button',
-        className: 'qpu-remove-endpoint',
-        title: translate('endpointRemove'),
-        'aria-label': translate('endpointRemove'),
-        onClick: () => onRemove(option),
-      }, '\u00d7')
-      : null));
+    },
+    status === 'running'
+      ? React.createElement('span', { className: 'qpu-picker-spinner', 'aria-hidden': 'true' })
+      : React.createElement(Icon, { name: 'flash' }),
+    React.createElement('span', null, translate('endpointTest')))));
 }
 
 /** Fetch the offer (optionally forcing a refetch) and the saved subset. */
@@ -590,6 +561,12 @@ async function readPanel(refresh) {
   };
 }
 
+/** Keep the saved/selected rows in front without disturbing relative order. */
+function sortByChecked(models, checked) {
+  const picked = new Set(checked);
+  return [...models].sort((a, b) => Number(picked.has(b.id)) - Number(picked.has(a.id)));
+}
+
 /** The provider-card picker. */
 function ModelPicker() {
   const [phase, setPhase] = React.useState('loading');
@@ -601,6 +578,8 @@ function ModelPicker() {
   const [revision, setRevision] = React.useState(undefined);
   const [busy, setBusy] = React.useState(undefined);
   const [note, setNote] = React.useState(undefined);
+  const [query, setQuery] = React.useState('');
+  const [onlySelected, setOnlySelected] = React.useState(false);
   const alive = React.useRef(true);
 
   React.useEffect(() => {
@@ -610,8 +589,9 @@ function ModelPicker() {
 
   const apply = React.useCallback((next) => {
     if (!alive.current) return;
-    setModels(next.models);
+    setModels(sortByChecked(next.models, next.checked));
     setChecked(next.checked);
+    setChecks({});
     setRevision(next.revision);
     setError('');
     setPhase(next.configured ? 'ready' : 'unconfigured');
@@ -635,6 +615,8 @@ function ModelPicker() {
     setBusy('refresh');
     try {
       const next = await readPanel(true);
+      setQuery('');
+      setOnlySelected(false);
       apply(next);
       setNote(`${translate('refreshedPrefix')} ${next.models.length}`);
     } catch (failure) {
@@ -663,7 +645,10 @@ function ModelPicker() {
       }));
     } catch (failure) {
       if (!alive.current) return;
-      setChecks((current) => ({ ...current, [model.id]: { status: 'fail', detail: String(failure?.message ?? failure) } }));
+      setChecks((current) => ({
+        ...current,
+        [model.id]: { status: 'error', detail: String(failure?.message ?? failure) },
+      }));
     }
   };
 
@@ -677,23 +662,24 @@ function ModelPicker() {
     }
     if (alive.current) {
       setBusy(undefined);
-      setNote(`${translate('testingPrefix')} ${targets.length}/${targets.length}`);
+      setNote(`${translate('testedPrefix')} ${targets.length}/${targets.length}`);
     }
   };
 
   const save = async () => {
+    const target = [...checked];
     setBusy('save');
     try {
       const expected = revision ?? (await readRevision());
       await mutateSettings([{
         op: 'set',
         path: ['providers', ROUTE, 'visibleModels'],
-        value: checked,
+        value: target,
       }], expected);
-      if (alive.current) {
-        setRevision(await readRevision());
-        setNote(translate('saved'));
-      }
+      if (!alive.current) return;
+      setRevision(await readRevision());
+      setModels((current) => sortByChecked(current, target));
+      setNote(translate('saved'));
     } catch (failure) {
       if (alive.current) setNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
     } finally {
@@ -701,13 +687,15 @@ function ModelPicker() {
     }
   };
 
-  const toggle = (id) => {
-    setChecked((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+  const toggle = (id, next) => {
+    setChecked((current) => (next
+      ? (current.includes(id) ? current : [...current, id])
+      : current.filter((value) => value !== id)));
     setNote(undefined);
   };
 
   if (phase === 'loading' && models.length === 0) {
-    return React.createElement('div', { className: 'qpu-picker qpu-picker-state' },
+    return React.createElement('div', { className: 'qpu-picker-state' },
       React.createElement('span', { className: 'qpu-picker-spinner', 'aria-hidden': 'true' }),
       React.createElement('span', null, translate('loadingModels')));
   }
@@ -715,92 +703,189 @@ function ModelPicker() {
     const message = phase === 'failed'
       ? `${translate('loadFailed')}${error === '' ? '' : `（${error}）`}`
       : translate(phase === 'unconfigured' ? 'unconfigured' : 'empty');
-    return React.createElement('div', { className: 'qpu-picker qpu-picker-state' },
+    return React.createElement('div', { className: 'qpu-picker-state' },
       React.createElement('div', { className: 'qpu-picker-state-copy' },
         React.createElement('span', { className: `qpu-picker-state-title${phase === 'failed' ? ' is-error' : ''}` }, message),
         phase === 'failed' ? React.createElement('span', { className: 'qpu-picker-state-detail' }, translate('loadFailedHint')) : null),
-      React.createElement('button', { type: 'button', className: 'qpu-ghost', disabled: busy !== undefined,
-        onClick: () => (phase === 'failed' ? load(true) : void refresh()) },
-      busy === 'refresh' ? translate('refreshBusy') : translate('refresh')));
+      React.createElement('button', {
+        type: 'button', className: 'qpu-action', disabled: busy !== undefined,
+        onClick: () => (phase === 'failed' ? load(true) : void refresh()),
+      }, busy === 'refresh' ? translate('refreshBusy') : translate('refresh')));
   }
 
+  const frozen = busy !== undefined;
   const picked = checked.length;
-  const header = React.createElement('div', { className: 'qpu-picker-head' },
-    React.createElement('button', {
-      type: 'button',
-      className: 'qpu-picker-toggle',
-      onClick: () => setExpanded((current) => !current),
-      'aria-expanded': expanded,
-      title: expanded ? translate('collapse') : translate('expand'),
-    },
-    React.createElement('span', { className: 'qpu-picker-chevron', 'aria-hidden': 'true' }, expanded ? '▾' : '▸'),
-    React.createElement('h2', { className: 'qpu-card-title' }, translate('title'))),
-    React.createElement('span', { className: 'qpu-picker-count' }, `${picked} / ${models.length}`));
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matched = models.filter((model) => {
+    const version = model.badge === undefined ? '' : badgeText(model.badge);
+    const text = [model.name ?? '', model.id ?? '', version].join(' ').toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
+  const visible = onlySelected ? matched.filter((model) => checked.includes(model.id)) : matched;
+  const queryActive = query.trim() !== '';
+  const matchedUnpicked = matched.some((model) => !checked.includes(model.id));
+  const matchedPicked = matched.some((model) => checked.includes(model.id));
+
+  const selectMatched = () => {
+    const ids = new Set(matched.map((model) => model.id));
+    setChecked((current) => {
+      const next = [...current];
+      for (const model of models) {
+        if (ids.has(model.id) && !next.includes(model.id)) next.push(model.id);
+      }
+      return next;
+    });
+    setNote(undefined);
+  };
+
+  const clearMatched = () => {
+    const ids = new Set(matched.map((model) => model.id));
+    setChecked((current) => current.filter((id) => !ids.has(id)));
+    setNote(undefined);
+  };
+
+  const header = React.createElement('div', { className: 'qpu-models-top qpu-row qpu-section-head' },
+    React.createElement('div', { className: 'qpu-section-intro' },
+      React.createElement('div', { className: 'qpu-title' },
+        React.createElement('h2', null,
+          React.createElement('button', {
+            type: 'button',
+            className: 'qpu-fold',
+            onClick: () => setExpanded((current) => !current),
+            'aria-expanded': expanded,
+            'aria-controls': 'qpu-model-body',
+            title: expanded ? translate('collapse') : translate('expand'),
+          },
+          React.createElement(Icon, { name: 'stack' }),
+          React.createElement('span', { className: 'qpu-section-name' }, translate('title')),
+          React.createElement(Icon, { name: 'down', className: 'qpu-arrow' }))),
+        React.createElement('span', { className: 'qpu-count', 'aria-live': 'polite' },
+          translate('count').replace('{{picked}}', String(picked)).replace('{{total}}', String(models.length)))),
+      expanded
+        ? React.createElement('p', { className: 'qpu-notice qpu-subtitle' }, translate('hint'))
+        : null),
+    expanded
+      ? React.createElement('div', { className: 'qpu-choice-tools' },
+        React.createElement('label', { className: 'qpu-search' },
+          React.createElement(Icon, { name: 'search', className: 'qpu-icon-small' }),
+          React.createElement('input', {
+            type: 'search',
+            value: query,
+            disabled: frozen,
+            placeholder: translate('searchPlaceholder'),
+            'aria-label': translate('searchPlaceholder'),
+            autoComplete: 'off',
+            onChange: (event) => setQuery(event.target.value),
+          })),
+        React.createElement('label', { className: 'qpu-switch' },
+          React.createElement('span', { className: 'qpu-switch-box' },
+            React.createElement('input', {
+              type: 'checkbox',
+              role: 'switch',
+              checked: onlySelected,
+              disabled: frozen,
+              onChange: (event) => setOnlySelected(event.target.checked),
+            }),
+            React.createElement('span', { className: 'qpu-switch-knob', 'aria-hidden': 'true' })),
+          React.createElement('span', null, translate('onlySelected'))))
+      : null);
 
   if (!expanded) {
     return React.createElement('div', { className: 'qpu-picker' }, header);
   }
 
-  return React.createElement('div', { className: 'qpu-picker' },
-    header,
-    React.createElement('p', { className: 'qpu-notice qpu-picker-hint' }, translate('hint')),
+  const rows = visible.map((model) => {
+    const check = checks[model.id] ?? { status: 'idle' };
+    const isChecked = checked.includes(model.id);
+    const version = model.badge === undefined ? '' : badgeText(model.badge);
+    let reviewClass = '';
+    let reviewText;
+    let reviewTitle;
+    if (check.status === 'error') {
+      reviewClass = ' is-error';
+      reviewText = translate('review.error');
+      reviewTitle = check.detail;
+    } else if (model.reviewBadge === undefined) {
+      reviewText = translate('review.pending');
+    } else {
+      reviewClass = model.reviewBadge.tone === 'success' ? ' is-ok' : '';
+      reviewText = badgeText(model.reviewBadge);
+      reviewTitle = check.detail ?? reviewText;
+    }
+    return React.createElement('div', {
+      key: model.id,
+      className: `qpu-model${isChecked ? ' is-checked' : ''}`,
+    },
+    React.createElement('label', { className: 'qpu-model-main' },
+      React.createElement('span', { className: 'qpu-check' },
+        React.createElement('input', {
+          type: 'checkbox',
+          checked: isChecked,
+          disabled: frozen,
+          'aria-label': [model.name ?? model.id, version].filter(Boolean).join(' '),
+          onChange: (event) => toggle(model.id, event.target.checked),
+        }),
+        React.createElement('span', { className: 'qpu-check-mark', 'aria-hidden': 'true' },
+          React.createElement(Icon, { name: 'tick' }))),
+      React.createElement('span', { className: 'qpu-identity' },
+        React.createElement('span', { className: 'qpu-model-name', title: model.id },
+          model.name ?? model.id,
+          version === '' ? null : React.createElement('span', { className: 'qpu-version' }, version)),
+        React.createElement('span', { className: 'qpu-model-id', title: model.id }, model.id))),
+    React.createElement('span', { className: 'qpu-review' + reviewClass, title: reviewTitle }, reviewText),
+    React.createElement('button', {
+      type: 'button',
+      className: 'qpu-test',
+      title: check.detail ?? translate('check'),
+      disabled: frozen || check.status === 'running',
+      onClick: () => void testOne(model),
+    }, check.status === 'running' ? translate('checking') : translate('check')));
+  });
+
+  const body = React.createElement('div', { id: 'qpu-model-body' },
+    React.createElement('div', {
+      className: 'qpu-scroll', role: 'region', 'aria-label': translate('title'), tabIndex: 0,
+    },
     React.createElement('div', { className: 'qpu-model-grid' },
-      ...models.map((model) => {
-        const check = checks[model.id] ?? { status: 'idle' };
-        const release = model.badge === undefined ? '' : badgeText(model.badge);
-        const isChecked = checked.includes(model.id);
-        return React.createElement('div', {
-          key: model.id,
-          className: `qpu-model-row${isChecked ? ' is-checked' : ''}`,
-        },
-        React.createElement('label', { className: 'qpu-model-label' },
-          React.createElement('input', {
-            type: 'checkbox',
-            checked: isChecked,
-            onChange: () => toggle(model.id),
-            'aria-label': model.name ?? model.id,
-          }),
-          React.createElement('span', { className: 'qpu-model-copy' },
-            React.createElement('span', { className: 'qpu-model-name-row' },
-              React.createElement('span', { className: 'qpu-model-name', title: model.id }, model.name ?? model.id),
-              release === '' ? null : React.createElement('span', { className: 'qpu-version-chip' }, release)),
-            React.createElement('span', { className: 'qpu-model-id', title: model.id }, model.id))),
-        model.reviewBadge === undefined
-          ? null
-          : React.createElement('span', {
-            className: `qpu-review-badge${model.reviewBadge.tone === 'warning' ? ' is-warn' : ' is-ok'}`,
-            title: badgeText(model.reviewBadge),
-          }, badgeText(model.reviewBadge)),
+      visible.length === 0
+        ? React.createElement('p', { className: 'qpu-model-empty' },
+          onlySelected && picked === 0 ? translate('emptyOnlySelected') : translate('emptyFilter'))
+        : rows)),
+    React.createElement('div', { className: 'qpu-row qpu-footer' },
+      React.createElement('div', { className: 'qpu-actions' },
         React.createElement('button', {
-          type: 'button',
-          className: `qpu-model-test${check.status === 'pass' ? ' is-pass' : check.status === 'fail' ? ' is-fail' : ''}`,
-          title: check.detail ?? translate('check'),
-          disabled: busy === 'test' || check.status === 'running',
-          onClick: () => void testOne(model),
-        }, check.status === 'running'
-          ? '…'
-          : check.status === 'pass' ? '✓' : check.status === 'fail' ? '✗' : translate('check')));
-      })),
-    React.createElement('div', { className: 'qpu-picker-actions' },
-      React.createElement('button', {
-        type: 'button', className: 'qpu-ghost', disabled: busy !== undefined,
-        onClick: () => setChecked(models.map((model) => model.id)),
-      }, translate('selectAll')),
-      React.createElement('button', {
-        type: 'button', className: 'qpu-ghost', disabled: busy !== undefined || picked === 0,
-        onClick: () => setChecked([]),
-      }, translate('clearAll')),
-      React.createElement('button', {
-        type: 'button', className: 'qpu-ghost', disabled: busy !== undefined, onClick: () => void refresh(),
-      }, busy === 'refresh' ? translate('refreshBusy') : translate('refresh')),
-      React.createElement('button', {
-        type: 'button', className: 'qpu-ghost', disabled: busy !== undefined || picked === 0, onClick: () => void testPicked(),
-      }, busy === 'test' ? `${translate('testingPrefix')}…` : translate('testPicked')),
-      note === undefined ? null : React.createElement('span', { className: 'qpu-picker-note', role: 'status' }, note),
-      React.createElement('span', { className: 'qpu-picker-spacer' }),
-      React.createElement('button', {
-        type: 'button', className: 'qpu-button', disabled: busy !== undefined || picked === 0, onClick: () => void save(),
-      }, busy === 'save' ? translate('saving') : translate('save'))));
+          type: 'button', className: 'qpu-control',
+          disabled: frozen || !matchedUnpicked,
+          onClick: selectMatched,
+        }, queryActive ? translate('selectAllMatched') : translate('selectAll')),
+        React.createElement('button', {
+          type: 'button', className: 'qpu-control',
+          disabled: frozen || !matchedPicked,
+          onClick: clearMatched,
+        }, queryActive ? translate('clearAllMatched') : translate('clearAll')),
+        React.createElement('span', { className: 'qpu-vr', 'aria-hidden': 'true' }),
+        React.createElement('button', {
+          type: 'button', className: 'qpu-control', disabled: frozen,
+          onClick: () => void refresh(),
+        },
+        React.createElement(Icon, { name: 'reload', className: 'qpu-icon-small' }),
+        React.createElement('span', null, busy === 'refresh' ? translate('refreshBusy') : translate('refresh'))),
+        React.createElement('button', {
+          type: 'button', className: 'qpu-control',
+          disabled: frozen || picked === 0,
+          onClick: () => void testPicked(),
+        },
+        React.createElement(Icon, { name: 'pulse' }),
+        React.createElement('span', null, busy === 'test' ? `${translate('testingPrefix')}…` : translate('testPicked')))),
+      React.createElement('div', { className: 'qpu-footer-end' },
+        note === undefined ? null : React.createElement('span', { className: 'qpu-picker-note', role: 'status' }, note),
+        React.createElement('button', {
+          type: 'button', className: 'qpu-action qpu-primary',
+          disabled: frozen || picked === 0,
+          onClick: () => void save(),
+        }, busy === 'save' ? translate('saving') : translate('save')))));
+
+  return React.createElement('div', { className: 'qpu-picker' }, header, body);
 }
 
 /** Endpoint and model settings shared by the sidebar tab and DSH Settings → Models. */
@@ -812,11 +897,6 @@ export function ProviderSettings() {
   const [loadError, setLoadError] = React.useState('');
   const [epoch, setEpoch] = React.useState(0);
   const [tests, setTests] = React.useState({});
-  const [adding, setAdding] = React.useState(false);
-  const [addName, setAddName] = React.useState('');
-  const [addURL, setAddURL] = React.useState('');
-  const [addBusy, setAddBusy] = React.useState(false);
-  const [addError, setAddError] = React.useState('');
   const alive = React.useRef(true);
 
   React.useEffect(() => {
@@ -890,69 +970,6 @@ export function ProviderSettings() {
     }
   };
 
-  const customList = React.useCallback(() => (remote?.options ?? [])
-    .filter((option) => option.custom === true)
-    .map((option) => ({
-      id: option.id,
-      name: option.name ?? '',
-      baseURL: option.baseURL,
-      ...(option.apiKeyEnv === undefined ? {} : { apiKeyEnv: option.apiKeyEnv }),
-    })), [remote]);
-
-  const addEndpoint = async () => {
-    const baseURL = validateEndpointURL(addURL);
-    if (baseURL === null) {
-      setAddError(translate('endpointInvalidURL'));
-      return;
-    }
-    setAddBusy(true);
-    setAddError('');
-    try {
-      const list = customList();
-      let id = '';
-      do {
-        id = `custom-${Math.random().toString(36).slice(2, 8)}`;
-      } while (list.some((entry) => entry.id === id));
-      const next = [...list, { id, name: addName.trim(), baseURL }];
-      await mutateSettings([
-        { op: 'set', path: ['providers', ROUTE, 'customEndpoints'], value: next },
-        { op: 'set', path: ['providers', ROUTE, 'tokenPlanEndpoint'], value: id },
-      ], await readRevision());
-      if (!alive.current) return;
-      setAdding(false);
-      setAddName('');
-      setAddURL('');
-      setStatus({ kind: 'ok', text: translate('addedEndpoint') });
-      setEpoch((value) => value + 1);
-      await loadSettings();
-    } catch (failure) {
-      if (alive.current) setAddError(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
-    } finally {
-      if (alive.current) setAddBusy(false);
-    }
-  };
-
-  const removeEndpoint = async (option) => {
-    setBusy(true);
-    setStatus({ kind: 'idle', text: '' });
-    try {
-      const list = customList().filter((entry) => entry.id !== option.id);
-      const operations = [{ op: 'set', path: ['providers', ROUTE, 'customEndpoints'], value: list }];
-      if (remote?.endpoint === option.id) {
-        operations.push({ op: 'unset', path: ['providers', ROUTE, 'tokenPlanEndpoint'] });
-      }
-      await mutateSettings(operations, await readRevision());
-      if (!alive.current) return;
-      setStatus({ kind: 'ok', text: translate('removedEndpoint') });
-      setEpoch((value) => value + 1);
-      await loadSettings();
-    } catch (failure) {
-      if (alive.current) setStatus({ kind: 'error', text: `${translate('failed')}: ${String(failure?.message ?? failure)}` });
-    } finally {
-      if (alive.current) setBusy(false);
-    }
-  };
-
   const options = remote?.options ?? [];
   const statusNode = status.text === '' || status.kind === 'idle'
     ? null
@@ -961,46 +978,25 @@ export function ProviderSettings() {
       role: 'status',
     }, status.text);
 
-  const addForm = adding
-    ? React.createElement('div', { className: 'qpu-add-endpoint' },
-      React.createElement('label', { className: 'qpu-field-row' },
-        React.createElement('span', { className: 'qpu-field-label' }, translate('endpointName')),
-        React.createElement('input', {
-          type: 'text',
-          className: 'qpu-input',
-          value: addName,
-          placeholder: translate('endpointNamePlaceholder'),
-          onChange: (event) => { setAddName(event.target.value); setAddError(''); },
-        })),
-      React.createElement('label', { className: 'qpu-field-row' },
-        React.createElement('span', { className: 'qpu-field-label' }, translate('endpointURL')),
-        React.createElement('input', {
-          type: 'url',
-          className: 'qpu-input',
-          value: addURL,
-          placeholder: translate('endpointURLPlaceholder'),
-          onChange: (event) => { setAddURL(event.target.value); setAddError(''); },
-        })),
-      addError === '' ? null : React.createElement('span', { className: 'qpu-inline-status is-error', role: 'alert' }, addError),
-      React.createElement('div', { className: 'qpu-actions' },
-        React.createElement('button', {
-          type: 'button', className: 'qpu-button', disabled: addBusy, onClick: () => void addEndpoint(),
-        }, addBusy ? translate('saving') : translate('endpointAddConfirm')),
-        React.createElement('button', {
-          type: 'button', className: 'qpu-ghost', disabled: addBusy,
-          onClick: () => { setAdding(false); setAddError(''); },
-        }, translate('endpointCancel'))))
-    : null;
-
   return React.createElement('div', { className: 'qpu-settings' },
-    React.createElement('section', { className: 'qpu-card' },
-      React.createElement('div', { className: 'qpu-card-head' },
-        React.createElement('div', { className: 'qpu-card-heading' },
-          React.createElement('h2', { className: 'qpu-card-title' }, translate('endpoint')),
-          React.createElement('p', { className: 'qpu-notice' }, translate(locked ? 'endpointPinned' : 'endpointHint'))),
-        locked && remote?.baseURL
-          ? React.createElement('code', { className: 'qpu-pinned-url' }, remote.baseURL)
-          : null),
+    React.createElement('section', { className: 'qpu-card qpu-section' },
+      React.createElement('div', { className: 'qpu-row qpu-section-head' },
+        React.createElement('div', { className: 'qpu-section-intro' },
+          React.createElement('h2', { className: 'qpu-title' },
+            React.createElement(Icon, { name: 'server' }),
+            React.createElement('span', { className: 'qpu-section-name' }, translate('endpoint'))),
+          React.createElement('p', { className: 'qpu-subtitle' },
+            translate(locked ? 'endpointPinned' : 'endpointHint')),
+          locked && remote?.baseURL
+            ? React.createElement('code', { className: 'qpu-pinned-url' }, remote.baseURL)
+            : null,
+          statusNode),
+        React.createElement('div', { className: 'qpu-actions' },
+          React.createElement('button', {
+            type: 'button', className: 'qpu-action qpu-primary',
+            disabled: busy || !canSaveEndpoint(remote, draft),
+            onClick: () => void save(),
+          }, busy ? translate('saving') : translate('endpointSave')))),
       remote === null
         ? React.createElement('div', { className: 'qpu-picker-state' },
           loadError === ''
@@ -1009,10 +1005,10 @@ export function ProviderSettings() {
               React.createElement('span', { className: 'qpu-picker-state-title is-error' },
                 `${translate('endpointFailed')}：${loadError}`),
               React.createElement('button', {
-                type: 'button', className: 'qpu-ghost', onClick: () => { void loadSettings(); },
+                type: 'button', className: 'qpu-action', onClick: () => { void loadSettings(); },
               }, translate('endpointRetry'))))
-        : React.createElement('div', { className: 'qpu-endpoint-grid', role: 'radiogroup', 'aria-label': translate('endpoint') },
-          ...options.map((option) => React.createElement(EndpointCard, {
+        : React.createElement('div', { className: 'qpu-option-wrap', role: 'radiogroup', 'aria-label': translate('endpoint') },
+          ...options.map((option) => React.createElement(EndpointRow, {
             key: option.id,
             option,
             active: draft === option.id,
@@ -1021,23 +1017,8 @@ export function ProviderSettings() {
             test: tests[option.id],
             onSelect: (id) => { setDraft(id); setStatus({ kind: 'idle', text: '' }); },
             onTest: (item) => void testEndpoint(item),
-            onRemove: (item) => void removeEndpoint(item),
-          }))),
-      addForm,
-      React.createElement('div', { className: 'qpu-actions' },
-        React.createElement('button', {
-          type: 'button', className: 'qpu-ghost',
-          disabled: remote === null || locked || adding,
-          onClick: () => { setAdding(true); setAddError(''); },
-        }, `+ ${translate('endpointAdd')}`),
-        statusNode,
-        React.createElement('span', { className: 'qpu-picker-spacer' }),
-        React.createElement('button', {
-          type: 'button', className: 'qpu-button',
-          disabled: busy || !canSaveEndpoint(remote, draft),
-          onClick: () => void save(),
-        }, busy ? translate('saving') : translate('endpointSave')))),
-    React.createElement('section', { className: 'qpu-card' },
+          })))),
+    React.createElement('section', { className: 'qpu-card qpu-models' },
       React.createElement(ModelPicker, {
         key: `${remote?.endpoint ?? 'none'}:${remote?.configured === true ? 1 : 0}:${epoch}`,
       })));
@@ -1160,6 +1141,7 @@ export function ProviderKeyCard() {
 
 export function attachProviderUi(ctx, react) {
   React = react;
+  Icon = createIcon(react);
   ctxRef = ctx;
   translate = ctx.locale.bind(LOCALE);
   ctx.effect(() => ctx.locale.register(LOCALE, DICT), 'qwenplan-usage: settings dictionaries');
