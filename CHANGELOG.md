@@ -27,6 +27,11 @@ All notable changes to this plugin are documented here. Version numbers follow
   the provider profile keeps the `qwenai-cloud-cn` route id.
 - Removed the `/qwenplan-usage` chat command from the 0.1.x line.
 
+### Fixed
+
+- The Qwen composer capsule no longer shows DSH's compact Models glyph; it
+  keeps the model name visible instead.
+
 ### Migrating from `dsh-plugin-qwenai-cloud-cn`
 
 - Disable the old standalone provider first to avoid duplicate provider routes
