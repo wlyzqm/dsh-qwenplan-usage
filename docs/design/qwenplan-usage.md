@@ -79,13 +79,13 @@ host plugin (lib/index.js)
    https://t.qianwenai.com       /cli/device/*
    https://cli.qianwenai.com     /data/v2/api.json   (derived token / BSS)
    https://cs-data.qianwenai.com /cli/api.json       (quota)
-   https://token-plan.maas.qianwenai.com      (split model host)
    https://token-plan.maas.qianwenaiapi.com   (official model host)
+   https://token-plan.cn-beijing.maas.aliyuncs.com (Beijing model host)
 ```
 
 - Host `inject`: `["webServer", "credentials"]`; optional `settings`, `llm`, and `web` services are wired with `ctx.inject`. No `systemPrompt` or `subprocess`.
 - Client `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`; contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`), plus the endpoint/model picker in the sidebar Settings tab.
-- A sidebar Settings tab edits the provider endpoint (`split` / `official`) and the chat-visible model list through DSH's settings service; advanced `Config` keys remain editable from the plugin configuration surface.
+- A sidebar Settings tab edits the provider endpoint cards (`official` / `bailian-cn`, plus custom endpoint cards) and the chat-visible model list through DSH's settings service; advanced `Config` keys remain editable from the plugin configuration surface.
 - No model guidance: `guidance.js` and the `systemPrompt` injection are gone.
 
 ### 4.1 Combined provider (0.2.0)

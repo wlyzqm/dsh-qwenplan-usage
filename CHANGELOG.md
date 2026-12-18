@@ -11,8 +11,9 @@ All notable changes to this plugin are documented here. Version numbers follow
   this bundle. The `qwenai-cloud-cn` LLM route keeps its id, per-family
   reasoning shapes, live model discovery, Auto review-safe answer shape, and
   subscription web search.
-- **Sidebar settings**: endpoint selection (`split` / `official`), chat-visible
-  model selection, per-model Auto review checks, and forced model-list refresh.
+- **Sidebar settings**: endpoint cards (`official` / `bailian-cn` plus custom
+  endpoint cards with latency tests), chat-visible model selection, per-model
+  Auto review checks, and forced model-list refresh.
 - **Display metadata**: localized plugin title/description and icon.
 - **DSH 0.3.0 RC** support (`>=0.3.0-rc.1 <0.3.1-0`).
 

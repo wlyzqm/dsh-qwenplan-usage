@@ -385,10 +385,11 @@ function badgeText(badge) {
 async function requestJson(path, init) {
   const response = await fetch(path, init);
   const body = await response.json().catch(() => null);
-  if (!response.ok || body === null || body.ok === false) {
+  if (!response.ok) {
     const detail = body?.error?.message ?? body?.message ?? (typeof body?.error === 'string' ? body.error : undefined);
     throw new Error(detail !== undefined && detail !== '' ? detail : `HTTP ${response.status}`);
   }
+  if (body === null) throw new Error(`HTTP ${response.status}`);
   return body;
 }
 

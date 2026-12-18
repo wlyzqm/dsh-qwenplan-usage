@@ -79,13 +79,13 @@
    https://t.qianwenai.com     /cli/device/*
    https://cli.qianwenai.com   /data/v2/api.json   （换派生令牌 / BSS）
    https://cs-data.qianwenai.com /cli/api.json     （额度）
-   https://token-plan.maas.qianwenai.com      （分流域名模型主机）
    https://token-plan.maas.qianwenaiapi.com   （官方域名模型主机）
+   https://token-plan.cn-beijing.maas.aliyuncs.com （北京模型主机）
 ```
 
 - 宿主 `inject`: `["webServer", "credentials"]`；可选的 `settings`、`llm`、`web` 服务通过 `ctx.inject` 接入。**不需要** `systemPrompt`、`subprocess`。
 - 客户端 `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`；注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、`conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页），以及侧栏设置标签页里的端点/模型选择器。
-- 侧栏设置标签页通过 DSH 设置服务编辑供应商端点（`split` / `official`）与对话可见模型列表；高级 `Config` 键仍可在插件配置面编辑。
+- 侧栏设置标签页通过 DSH 设置服务编辑供应商端点卡片（`official` / `bailian-cn`，以及自定义端点卡片）与对话可见模型列表；高级 `Config` 键仍可在插件配置面编辑。
 - 不做模型引导：删掉旧插件的 `guidance.js` 与 `systemPrompt` 注入。
 
 ### 4.1 合并供应商（0.2.0）
