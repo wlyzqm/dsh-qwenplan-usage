@@ -486,11 +486,6 @@ const RESPONSIVE_CSS = `
     --qwen-plan-name-display: none;
   }
 }
-[data-composer-card] button[aria-haspopup="menu"]:has([data-provider-id="qwenai-cloud-cn"]):focus-visible,
-[data-composer-card] .qpu-ring-button:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #635cf6);
-  outline-offset: 2px;
-}
 @media (max-width: 560px), (pointer: coarse) {
   [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
     height: auto;
