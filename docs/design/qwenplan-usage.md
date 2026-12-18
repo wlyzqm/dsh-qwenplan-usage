@@ -92,8 +92,8 @@ host plugin (lib/index.js)
 
 - The provider half from `dsh-plugin-qwenai-cloud-cn` keeps the route id `qwenai-cloud-cn`, the `llm` adapter, model discovery, Auto review probing, and the subscription web-search provider (`qwenai-cloud-cn` id).
 - Provider config lives under `providers.<route>` and `webSearch` on the `qwenplan-usage` loader entry; the plugin exposes that entry as the `qwenplan-usage` settings namespace so the sidebar and Settings → Models can edit it.
-- `providers.<route>.tokenPlanEndpoint` selects `split` (`token-plan.maas.qianwenai.com`) or `official` (`token-plan.maas.qianwenaiapi.com`). It only changes model-list/chat/web-search traffic; quota and device authorization stay on the Qwen quota gateways. Explicit custom `baseURL` or `credentialSources` are pinned and never overridden by the sidebar.
-- Without an explicit endpoint, the route adopts the first Token Plan credential present — `QWENCLOUD_TOKEN_PLAN_API_KEY`, then the Bailian CN/SG references — pairing each key with the host that issued it.
+- `providers.<route>.tokenPlanEndpoint` selects the built-in endpoint `official` (`token-plan.maas.qianwenaiapi.com`) or `bailian-cn` (`token-plan.cn-beijing.maas.aliyuncs.com`). Both share `QWENCLOUD_TOKEN_PLAN_API_KEY`; the route never adopts another host's credential automatically. It only changes model-list/chat/web-search traffic; quota and device authorization stay on the Qwen quota gateways. Explicit custom `baseURL` or `credentialSources` stay pinned and are never overridden by the sidebar.
+- The sidebar and DSH Settings → Models provider card embed the same endpoint/model panel and stay synced through settings events. Endpoints are card selectors with `customEndpoints` cards added by hand; each card has a lightning latency button (`POST /qwenplan-usage/provider/endpoint-test`) that reports latency or a failure reason. Model rows show the model id and snapshot tag so dated DeepSeek snapshots are distinguishable.
 - Provider routes live under `/qwenplan-usage/provider/*`; all routes share the owner-peer and same-origin fence in `host/routes.js`.
 - Migration: disable the standalone provider plugin first, move custom `providers` / `webSearch` settings under the `qwenplan-usage` entry, keep secrets in DSH's credential store, and keep the existing `qwenplan-usage/session` quota grant.
 - The provider implementation and tests are attributed to the MIT-licensed `dsh-plugin-qwenai-cloud-cn` in `NOTICE`.
@@ -335,12 +335,12 @@ dsh-qwenplan-usage/
   lib/host/session.js     # authorization state machine + cache
   lib/host/routes.js      # same-origin usage + provider routes
   lib/host/http.js        # JSON / origin / body helpers
-  lib/host/llm/           # qwenai-cloud-cn provider adapter/config/discovery
+  lib/host/llm/           # qwenai-cloud-cn provider adapter/config/discovery; endpoints.js endpoint cards
   lib/host/persist.js     # Auto review result persistence
   lib/host/websearch.js   # subscription web search
   src/client/index.js     # client loader entry
   src/client/usage.js     # sidebar page, composer ring, settings tab
-  src/client/provider.js  # endpoint selector, model picker, composer styling
+  src/client/provider.js  # endpoint cards/latency test, model picker, settings-card panel, composer styling
   lib/client.js           # esbuild artifact (committed; profiles load it directly)
   scripts/build-client.mjs
   locale/{zh,en}.json

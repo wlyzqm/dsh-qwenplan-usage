@@ -31,6 +31,20 @@ All notable changes to this plugin are documented here. Version numbers follow
 
 - The Qwen composer capsule no longer shows DSH's compact Models glyph; it
   keeps the model name visible instead.
+- Restyled the usage and settings pages (header, segmented tabs, cards, model
+  picker tiles) and replaced the stale page stylesheet on client reload.
+- Model rows now show the model id and snapshot tag, so multiple dated
+  DeepSeek snapshots are distinguishable in the settings card.
+- The endpoint panel is shared with DSH Settings → Models provider card and
+  refreshes on settings updates.
+
+### Endpoints
+
+- Built-in endpoint cards now cover the official domain and Beijing; both use
+  `QWENCLOUD_TOKEN_PLAN_API_KEY`. Automatic cross-host credential adoption is
+  removed.
+- Custom endpoint cards can be added and removed; each card has a lightning
+  latency test with failure feedback.
 
 ### Migrating from `dsh-plugin-qwenai-cloud-cn`
 

@@ -40,37 +40,47 @@ function hostContext(values, registerDiscovery = () => {}) {
 }
 
 /** Apply the module to a one-route configuration. */
-function boot(values) {
+function boot(values, profile = {}) {
   const module = createLlmModule({});
-  module.apply(hostContext(values), { providers: { get: () => ({ 'qwenai-cloud-cn': {} }) } });
+  module.apply(hostContext(values), { providers: { get: () => ({ 'qwenai-cloud-cn': profile }) } });
   return module;
 }
 
 describe('credential adoption', () => {
-  it('uses the plan host when its own key is present', async () => {
+  it('uses the official host when its own key is present', async () => {
     const module = boot({ QWENCLOUD_TOKEN_PLAN_API_KEY: 'sk-sp-plan' });
     const profile = module.profiles().get('qwenai-cloud-cn');
     const credential = await module.resolveCredential('qwenai-cloud-cn', profile);
-    assert.equal(credential.baseURL, 'https://token-plan.maas.qianwenai.com/compatible-mode/v1');
+    assert.equal(credential.baseURL, 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1');
     assert.equal(credential.apiKey, 'sk-sp-plan');
   });
 
-  it('adopts the China Bailian Token Plan key and its host when the plan key is absent', async () => {
-    const module = boot({ QWEN_TOKEN_PLAN_CN_API_KEY: 'sk-sp-bailian' });
+  it('uses the Beijing host with the same key reference when that endpoint is selected', async () => {
+    const module = boot({ QWENCLOUD_TOKEN_PLAN_API_KEY: 'sk-sp-plan' }, { tokenPlanEndpoint: 'bailian-cn' });
     const profile = module.profiles().get('qwenai-cloud-cn');
     const credential = await module.resolveCredential('qwenai-cloud-cn', profile);
     assert.equal(credential.baseURL, 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1');
-    assert.equal(credential.apiKey, 'sk-sp-bailian');
+    assert.equal(credential.apiKey, 'sk-sp-plan');
   });
 
-  it('prefers the plan host over an adopted host when both keys exist', async () => {
+  it('never adopts another host reference on its own', async () => {
+    const module = boot({ QWEN_TOKEN_PLAN_CN_API_KEY: 'sk-sp-bailian' });
+    const profile = module.profiles().get('qwenai-cloud-cn');
+    await assert.rejects(
+      module.resolveCredential('qwenai-cloud-cn', profile),
+      (error) => error.code === 'MISSING_CREDENTIAL',
+    );
+  });
+
+  it('prefers the profile reference over the Settings-derived reference', async () => {
     const module = boot({
       QWENCLOUD_TOKEN_PLAN_API_KEY: 'sk-sp-plan',
-      QWEN_TOKEN_PLAN_CN_API_KEY: 'sk-sp-bailian',
+      QWENAI_CLOUD_CN_API_KEY: 'sk-sp-derived',
     });
     const profile = module.profiles().get('qwenai-cloud-cn');
     const credential = await module.resolveCredential('qwenai-cloud-cn', profile);
-    assert.equal(credential.baseURL, 'https://token-plan.maas.qianwenai.com/compatible-mode/v1');
+    assert.equal(credential.apiKey, 'sk-sp-plan');
+    assert.equal(credential.ref, 'QWENCLOUD_TOKEN_PLAN_API_KEY');
   });
 
   it('refuses a non Token Plan key on the plan host instead of falling through', async () => {
@@ -89,7 +99,7 @@ describe('credential adoption', () => {
       module.resolveCredential('qwenai-cloud-cn', profile),
       (error) => error.code === 'MISSING_CREDENTIAL'
         && error.message.includes('QWENCLOUD_TOKEN_PLAN_API_KEY')
-        && error.message.includes('QWEN_TOKEN_PLAN_CN_API_KEY'),
+        && error.message.includes('QWENAI_CLOUD_CN_API_KEY'),
     );
   });
 });
@@ -104,7 +114,7 @@ it('native discovery cannot send a stored key to a stale or unrelated endpoint',
     (discover) => { nativeDiscover = discover; }),
     { providers: { get: () => ({ 'qwenai-cloud-cn': { tokenPlanEndpoint: 'official' } }) } });
   const provider = 'qwenai-cloud-cn';
-  for (const baseURL of ['https://token-plan.maas.qianwenai.com/compatible-mode/v1', 'https://unrelated.invalid/v1']) {
+  for (const baseURL of ['https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1', 'https://unrelated.invalid/v1']) {
     await assert.rejects(nativeDiscover({ provider, baseURL }), { code: 'MISSING_CREDENTIAL' });
   }
   assert.deepEqual(requests, []);

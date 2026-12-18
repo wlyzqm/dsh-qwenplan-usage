@@ -57,6 +57,7 @@ const llm = {
   offeredModels: async () => [{ id: 'a' }, { id: 'b' }],
   refreshOffered: async () => [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
   reviewProbe: async (route, model) => ({ ok: model === 'a', verdict: model === 'a' ? 'deny' : 'allow', latencyMs: 1 }),
+  testEndpoint: async ({ baseURL }) => ({ ok: true, status: 200, latencyMs: 42, baseURL }),
 };
 
 describe('plugin routes', () => {
@@ -69,14 +70,29 @@ describe('plugin routes', () => {
 
   it('gives only the owner same-origin endpoint metadata', async () => {
     const { handlers } = setup({ ...llm, profiles: () => new Map([
-      ['qwenai-cloud-cn', { tokenPlanEndpoint: 'official', endpointManaged: true, apiKeyEnv: 'PRIVATE_TEST_REF' }],
+      ['qwenai-cloud-cn', {
+        tokenPlanEndpoint: 'official',
+        endpointManaged: true,
+        endpointExplicit: false,
+        endpointCustom: false,
+        baseURL: 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1',
+        apiKeyEnv: 'PRIVATE_TEST_REF',
+        customEndpoints: [{ id: 'mirror', name: 'Mirror', baseURL: 'https://mirror.example/v1' }],
+      }],
     ]) });
     const handler = handlers.get('/qwenplan-usage/provider/settings');
     assert.equal((await invoke(handler, { headers: { origin: 'https://outside.invalid', host: 'dsh.example' } })).status, 403);
     assert.equal((await invoke(handler, { peer: null })).status, 403);
     const { status, body } = await invoke(handler, { headers: { origin: 'https://dsh.example', host: 'dsh.example' } });
     assert.equal(status, 200);
-    assert.deepEqual(body, { endpoint: 'official', endpointManaged: true, endpointExplicit: false, configured: true });
+    assert.equal(body.endpoint, 'official');
+    assert.equal(body.endpointManaged, true);
+    assert.equal(body.configured, true);
+    assert.deepEqual(body.options.map(({ id, baseURL }) => [id, baseURL]), [
+      ['official', 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1'],
+      ['bailian-cn', 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'],
+      ['mirror', 'https://mirror.example/v1'],
+    ]);
   });
 
   it('returns the offer and the saved subset', async () => {
@@ -124,5 +140,32 @@ describe('plugin routes', () => {
     const { handlers } = setup(llm);
     const result = await invoke(handlers.get('/qwenplan-usage/provider/review-check'));
     assert.equal(result.status, 405);
+  });
+
+  it('reports endpoint options for an unconfigured provider', async () => {
+    const { handlers } = setup({ ...llm, profiles: () => new Map() });
+    const { status, body } = await invoke(handlers.get('/qwenplan-usage/provider/settings'));
+    assert.equal(status, 200);
+    assert.equal(body.configured, false);
+    assert.equal(body.endpoint, null);
+    assert.deepEqual(body.options.map(({ id }) => id), ['official', 'bailian-cn']);
+  });
+
+  it('tests one endpoint and rejects malformed base URLs', async () => {
+    const { handlers } = setup(llm);
+    const handler = handlers.get('/qwenplan-usage/provider/endpoint-test');
+    const ok = await invoke(handler, {
+      method: 'POST',
+      body: { baseURL: 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1/', apiKeyEnv: 'TEST_KEY' },
+    });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.ok, true);
+    assert.equal(ok.body.latencyMs, 42);
+    assert.equal((await invoke(handler, { method: 'POST', body: { baseURL: 'not-a-url' } })).status, 400);
+    assert.equal((await invoke(handler, { method: 'POST', body: { baseURL: 'ftp://example.test' } })).status, 400);
+    assert.equal((await invoke(handler)).status, 405);
+    assert.equal((await invoke(handler, {
+      method: 'POST', body: { baseURL: 'https://example.test' }, peer: null,
+    })).status, 403);
   });
 });

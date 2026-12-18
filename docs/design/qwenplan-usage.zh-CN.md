@@ -92,8 +92,8 @@
 
 - 来自 `dsh-plugin-qwenai-cloud-cn` 的供应商部分保留路由 ID `qwenai-cloud-cn`、`llm` 适配器、模型发现、Auto review 检测与订阅联网搜索提供者（ID 仍为 `qwenai-cloud-cn`）。
 - 供应商配置位于 `qwenplan-usage` 加载条目的 `providers.<route>` 和 `webSearch` 下；插件把该条目暴露为 `qwenplan-usage` 设置命名空间，供侧栏和 Settings → Models 编辑。
-- `providers.<route>.tokenPlanEndpoint` 在 `split`（`token-plan.maas.qianwenai.com`）与 `official`（`token-plan.maas.qianwenaiapi.com`）之间切换；只影响模型列表、对话与订阅搜索流量，额度和设备授权仍走千问额度网关。显式配置的自定义 `baseURL` 或 `credentialSources` 已固定，不会被侧栏覆盖。
-- 未显式选择端点时，路由采用找到的第一个 Token Plan 凭证——`QWENCLOUD_TOKEN_PLAN_API_KEY`，然后是百炼 CN/SG 引用——并保证每个密钥只发往其所属主机。
+- `providers.<route>.tokenPlanEndpoint` 选择内置端点 `official`（`token-plan.maas.qianwenaiapi.com`）或 `bailian-cn`（`token-plan.cn-beijing.maas.aliyuncs.com`），两者共用同一个 `QWENCLOUD_TOKEN_PLAN_API_KEY`；不会自动跟随其他主机凭证。只影响模型列表、对话与订阅搜索流量，额度和设备授权仍走千问额度网关。显式配置的自定义 `baseURL` 或 `credentialSources` 保持固定，不会被侧栏覆盖。
+- 侧栏与 DSH 设置 → 模型的供应商卡片内嵌同一套端点/模型面板，通过设置事件同步；端点以卡片呈现，可手动添加 `customEndpoints` 自定义端点卡片，每张卡片带闪电测速按钮（`POST /qwenplan-usage/provider/endpoint-test`，返回延时或失败原因）。模型行显示模型 ID 与快照版本号以区分 DeepSeek 日期快照。
 - 供应商路由位于 `/qwenplan-usage/provider/*`；所有路由共享 `host/routes.js` 的 owner Peer 与同源闸门。
 - 迁移：先停用独立供应商插件，把自定义 `providers` / `webSearch` 设置移到 `qwenplan-usage` 条目下，密钥保存在 DSH 凭据库，并保留原有 `qwenplan-usage/session` 额度授权。
 - 供应商实现与测试来自 MIT 许可的 `dsh-plugin-qwenai-cloud-cn`，已在 `NOTICE` 中注明。
@@ -333,12 +333,12 @@ dsh-qwenplan-usage/
   lib/host/session.js     # 授权状态机 + 缓存
   lib/host/routes.js      # 同源额度与供应商路由
   lib/host/http.js        # JSON / 同源 / 请求体工具
-  lib/host/llm/           # qwenai-cloud-cn 供应商适配器/配置/发现
+  lib/host/llm/           # qwenai-cloud-cn 供应商适配器/配置/发现；endpoints.js 端点卡片
   lib/host/persist.js     # Auto review 结果持久化
   lib/host/websearch.js   # 订阅联网搜索
   src/client/index.js     # 客户端加载入口
   src/client/usage.js     # 侧边栏页、输入框额度环、设置标签页
-  src/client/provider.js  # 端点选择、模型选择器、输入框样式
+  src/client/provider.js  # 端点卡片/测速、模型选择器、设置卡片面板、输入框样式
   lib/client.js           # esbuild 产物（提交，profile 直接加载）
   scripts/build-client.mjs
   locale/{zh,en}.json

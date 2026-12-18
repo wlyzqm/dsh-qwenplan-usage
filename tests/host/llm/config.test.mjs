@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  DEFAULT_BASE_URL,
+  OFFICIAL_BASE_URL,
+  BAILIAN_CN_BASE_URL,
   DEFAULT_API_KEY_ENV,
+  DERIVED_API_KEY_ENV,
 } from '../../../lib/host/llm/constants.js';
 import { assertServiceable, resolveProfiles, modelOf } from '../../../lib/host/llm/config.js';
 
 describe('resolveProfiles', () => {
-  it('defaults one route to the plan host and its documented env key', () => {
+  it('defaults one route to the official host and its documented env key', () => {
     const profiles = resolveProfiles({ 'qwenai-cloud-cn': {} });
     const profile = profiles.get('qwenai-cloud-cn');
-    assert.equal(profile.baseURL, DEFAULT_BASE_URL);
+    assert.equal(profile.baseURL, OFFICIAL_BASE_URL);
+    assert.equal(profile.tokenPlanEndpoint, 'official');
     assert.equal(profile.apiKeyEnv, DEFAULT_API_KEY_ENV);
     assert.equal(profile.sources[0].requiresTokenPlanKey, true);
     assert.equal(profile.displayName, 'Qwen AI Cloud (China)');
@@ -85,26 +88,25 @@ describe('resolveProfiles', () => {
     );
   });
 
-  it('adopts the other Token Plan hosts after its own, each with its own key', () => {
-    const profile = resolveProfiles({ route: {} }).get('route');
+  it('keeps both credential references on the selected host', () => {
+    const profile = resolveProfiles({ route: { tokenPlanEndpoint: 'bailian-cn' } }).get('route');
     assert.deepEqual(
-      profile.sources.map((source) => [source.apiKeyEnv, source.baseURL]),
+      profile.sources.map((source) => [source.apiKeyEnv, source.baseURL, source.requiresTokenPlanKey]),
       [
-        ['QWENCLOUD_TOKEN_PLAN_API_KEY', 'https://token-plan.maas.qianwenai.com/compatible-mode/v1'],
-        ['QWENAI_CLOUD_CN_API_KEY', 'https://token-plan.maas.qianwenai.com/compatible-mode/v1'],
-        ['QWEN_TOKEN_PLAN_CN_API_KEY', 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'],
-        ['QWEN_TOKEN_PLAN_API_KEY', 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1'],
+        [DEFAULT_API_KEY_ENV, BAILIAN_CN_BASE_URL, true],
+        [DERIVED_API_KEY_ENV, BAILIAN_CN_BASE_URL, true],
       ],
     );
-    assert.deepEqual(profile.sources.map((source) => source.requiresTokenPlanKey), [true, true, false, false]);
   });
 
-  it('pins one endpoint when baseURL is set, dropping the chain', () => {
+  it('maps a built-in baseURL to its endpoint card and keeps both references on that host', () => {
     const profile = resolveProfiles({
       route: { baseURL: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1' },
     }).get('route');
-    assert.equal(profile.sources.length, 1);
-    assert.equal(profile.sources[0].requiresTokenPlanKey, false);
+    assert.equal(profile.tokenPlanEndpoint, 'bailian-cn');
+    assert.equal(profile.sources.length, 2);
+    assert.ok(profile.sources.every((source) => source.baseURL === BAILIAN_CN_BASE_URL));
+    assert.ok(profile.sources.every((source) => source.requiresTokenPlanKey === true));
     assert.equal(profile.pinnedBaseURL, profile.baseURL);
   });
 

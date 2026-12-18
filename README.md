@@ -53,11 +53,17 @@ Or install it with `plugin_manager` (`install_bundle target=github:yangecool/dsh
   the `llm` seam speaks Chat Completions to the plan's compatible-mode
   endpoint, with per-family reasoning levels, live model discovery from
   `GET /models`, and Auto review-safe answers.
-- **Sidebar settings**: choose between the split domain
-  `token-plan.maas.qianwenai.com` and the official domain
-  `token-plan.maas.qianwenaiapi.com` (model list, chat, and subscription search
-  only; quota authorization is unchanged), pick the models visible in the chat
-  selector, refresh the list, and run per-model Auto review checks.
+- **Sidebar settings**: model endpoint cards for the official domain
+  `token-plan.maas.qianwenaiapi.com` and Beijing
+  `token-plan.cn-beijing.maas.aliyuncs.com` (both use the same
+  `QWENCLOUD_TOKEN_PLAN_API_KEY`; quota authorization is unchanged). Each
+  endpoint card has a lightning button that measures latency and reports
+  failures; custom endpoints can be added as cards. Pick the models visible in
+  the chat selector, refresh the list, and run per-model Auto review checks.
+  The same endpoint/model panel is embedded in DSH's **Settings → Models**
+  provider card and stays in sync with the sidebar tab; the model rows show
+  the model id and snapshot tag so dated DeepSeek snapshots remain
+  distinguishable.
 - **Subscription web search**: one side request to the plan's Responses
   endpoint with the server-side `web_search` tool; it stays out of the main
   chat request and steps aside inside sessions on another provider route.
@@ -86,11 +92,11 @@ boosters          POST https://cli.qianwenai.com/data/v2/api.json  (DescribeFrIn
 ```
 
 Model traffic goes to the selected Token Plan host:
-`https://token-plan.maas.qianwenai.com/compatible-mode/v1` (split) or
-`https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1` (official).
-Without an explicit endpoint, the route adopts the first Token Plan credential
-it finds, pairing each key with the host it belongs to
-(`QWENCLOUD_TOKEN_PLAN_API_KEY`, then the Bailian CN/SG references).
+`https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1` (official) or
+`https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`
+(Beijing). Both hosts use the same `QWENCLOUD_TOKEN_PLAN_API_KEY`; there is no
+automatic credential adoption across hosts. Custom endpoint cards may be added
+from the settings panel, and each endpoint card can be latency-tested.
 
 The quota protocol logic is ported from the official
 [`@qianwenai/qianwen-cli`](https://github.com/QianWen-AI/qianwen-cli) v1.12.0
@@ -127,7 +133,11 @@ not overridden by the sidebar:
       qwenai-cloud-cn:
         displayName: Qwen AI Cloud (China) Token Plan
         apiKeyEnv: QWENCLOUD_TOKEN_PLAN_API_KEY
-        tokenPlanEndpoint: split # or official
+        tokenPlanEndpoint: official # or bailian-cn, or a custom endpoint id
+        customEndpoints: # optional custom endpoint cards added from the UI
+          - id: mirror
+            name: Company mirror
+            baseURL: https://mirror.example/compatible-mode/v1
         visibleModels:
           - qwen3.8-flash
         # baseURL / credentialSources / models / timeoutMs / headers: advanced overrides
@@ -152,14 +162,16 @@ Layout:
 - `lib/host/routes.js`: same-origin routes under `/qwenplan-usage`
   (`status`, `connect`, `cancel`, `sign-out`, and `provider/*`)
 - `lib/host/http.js`: shared JSON/origin/body route helpers
-- `lib/host/llm/`: provider adapter, config, built-in catalog, discovery,
-  models.dev lookup, stream translation, Auto review fold, and probe
+- `lib/host/llm/`: provider adapter, config, endpoint cards, built-in
+  catalog, discovery, models.dev lookup, stream translation, Auto review fold,
+  and probe
 - `lib/host/persist.js`, `websearch.js`: Auto review result persistence and
   subscription web search
 - `src/client/index.js`: client module-loader entry
 - `src/client/usage.js`: sidebar panel, usage page, composer ring, settings tab
-- `src/client/provider.js`: endpoint selector, model picker, composer styling
-- `tests/host/`: host tests, including `tests/host/llm/` provider tests
+- `src/client/provider.js`: endpoint cards, latency test, model picker,
+  Settings → Models provider-card panel, and composer styling
+- `tests/host/`, `tests/client/`: host and client unit tests
 - `scripts/build-client.mjs`, `scripts/test-upstream.mjs`: client build and
   local fake gateways
 
@@ -212,9 +224,13 @@ dsh plugin add dsh-qwenplan-usage
 - **千问 AI 云（国内）Token Plan 供应商**：`qwenai-cloud-cn` 路由挂在 `llm` 服务上，
   以 Chat Completions 访问套餐专用兼容端点，按模型族声明思考档位，通过
   `GET /models` 在线发现模型，并提供 Auto review 安全的回答形态。
-- **侧栏设置**：在分流域名 `token-plan.maas.qianwenai.com` 与官方域名
-  `token-plan.maas.qianwenaiapi.com` 之间切换（只作用于模型列表、对话与订阅搜索，
-  额度与设备授权不变），勾选对话选择器可见的模型，刷新列表，并逐模型检测 Auto review。
+- **侧栏设置**：以端点卡片展示官方域名 `token-plan.maas.qianwenaiapi.com` 与北京
+  `token-plan.cn-beijing.maas.aliyuncs.com`（共用同一个 `QWENCLOUD_TOKEN_PLAN_API_KEY`，
+  额度与设备授权不变）；每张端点卡片上有闪电按钮，点击测延时并反馈失败原因；
+  也可以手动添加自定义端点卡片。勾选对话选择器可见的模型，刷新列表，并逐模型检测
+  Auto review。同一套端点/模型面板也内嵌在 DSH **设置 → 模型** 的供应商卡片中，
+  与侧栏设置标签页实时同步；模型行会显示模型 ID 与快照版本号，便于区分 DeepSeek
+  的多个日期快照。
 - **订阅联网搜索**：通过套餐 Responses 端点的一次侧请求使用服务端 `web_search` 工具，
   不进入主对话请求；在其他供应商路由的会话中自动让位。
 
@@ -239,10 +255,10 @@ device flow      https://t.qianwenai.com/cli/device/{code,token}
 ```
 
 模型流量发往选定的 Token Plan 主机：
-`https://token-plan.maas.qianwenai.com/compatible-mode/v1`（分流）或
-`https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1`（官方）。
-未显式选择端点时，路由采用找到的第一个 Token Plan 凭证，并保证每个密钥只发往
-其所属主机（`QWENCLOUD_TOKEN_PLAN_API_KEY`，然后是百炼 CN/SG 引用）。
+`https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1`（官方）或
+`https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`（北京）。
+两个主机共用同一个 `QWENCLOUD_TOKEN_PLAN_API_KEY`，不会自动跟随其他主机凭证；
+可在设置面板手动添加自定义端点卡片，并对每张卡片测速。
 
 额度协议逻辑移植自官方
 [`@qianwenai/qianwen-cli`](https://github.com/QianWen-AI/qianwen-cli) v1.12.0
@@ -277,7 +293,11 @@ device flow      https://t.qianwenai.com/cli/device/{code,token}
       qwenai-cloud-cn:
         displayName: Qwen AI Cloud (China) Token Plan
         apiKeyEnv: QWENCLOUD_TOKEN_PLAN_API_KEY
-        tokenPlanEndpoint: split # 或 official
+        tokenPlanEndpoint: official # 或 bailian-cn，或自定义端点 id
+        customEndpoints: # 可选：从界面添加的自定义端点卡片
+          - id: mirror
+            name: 公司中转
+            baseURL: https://mirror.example/compatible-mode/v1
         visibleModels:
           - qwen3.8-flash
         # baseURL / credentialSources / models / timeoutMs / headers: 高级覆盖
@@ -302,13 +322,13 @@ npm run check         # 对宿主与客户端产物运行 node --check
 - `lib/host/routes.js`：`/qwenplan-usage` 下的同源路由（`status`、`connect`、
   `cancel`、`sign-out` 及 `provider/*`）
 - `lib/host/http.js`：JSON / 同源 / 请求体路由工具
-- `lib/host/llm/`：供应商适配器、配置、内置模型表、模型发现、models.dev 查询、
-  流转换、Auto review 折叠与探测
+- `lib/host/llm/`：供应商适配器、配置、端点卡片、内置模型表、模型发现、
+  models.dev 查询、流转换、Auto review 折叠与探测
 - `lib/host/persist.js`、`websearch.js`：Auto review 结果持久化与订阅联网搜索
 - `src/client/index.js`：客户端模块加载入口
 - `src/client/usage.js`：侧边栏面板、用量页、额度环与设置标签页
-- `src/client/provider.js`：端点选择、模型选择器与输入框样式
-- `tests/host/`：宿主测试，含 `tests/host/llm/` 供应商测试
+- `src/client/provider.js`：端点卡片、测速、模型选择器、设置→模型供应商卡片面板与输入框样式
+- `tests/host/`、`tests/client/`：宿主与客户端单元测试
 - `scripts/build-client.mjs`、`scripts/test-upstream.mjs`：客户端构建与本地假网关
 
 ### 许可
