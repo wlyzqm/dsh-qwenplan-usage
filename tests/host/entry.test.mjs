@@ -105,3 +105,81 @@ test('apply wires the provider module, settings namespace, and same-origin route
   for (const dispose of disposers.reverse()) dispose();
   assert.equal(routes.size, 0);
 });
+
+test('a root volatile-update re-registers the adapter after a model-save update', () => {
+  let providers = { 'qwenai-cloud-cn': { tokenPlanEndpoint: 'official' } };
+  const runtime = {
+    providers: { get: () => providers },
+    webSearch: { get: () => ({ enabled: true, model: 'qwen3.8-flash' }) },
+  };
+  let adapterReplaces = 0;
+  let directoryReplaces = 0;
+  const adapterHandle = Object.assign(() => {}, { replace() { adapterReplaces += 1; } });
+  const directoryHandle = Object.assign(() => {}, { replace() { directoryReplaces += 1; } });
+  const registrations = [];
+  const llm = {
+    registerAdapter(names) {
+      registrations.push(['adapter', names]);
+      return adapterHandle;
+    },
+    registerConfigurableProviders(entries) {
+      registrations.push(['directory', entries]);
+      return directoryHandle;
+    },
+    registerModelDiscovery() {
+      return () => {};
+    },
+  };
+  const settings = {
+    configure() {},
+    describe: () => [],
+    async mutate() {},
+  };
+  const credentials = {
+    async readRecord() { return undefined; },
+    async modifyRecord() {},
+  };
+  const rootListeners = new Map();
+  const childListeners = new Map();
+  const ctx = {
+    logger: { info() {}, warn() {}, debug() {} },
+    fiber: { entry: { options: { id: 'qwenplan-usage' } } },
+    get(name) {
+      return { llm, settings, web: { registerSearchProvider: () => () => {} }, agents: { currentInitiator: () => undefined } }[name];
+    },
+    inject(names, callback) {
+      if (names.includes('llm') || names.includes('settings') || names.includes('web')) {
+        callback({ ...ctx, on(event, fn) { childListeners.set(event, fn); return () => childListeners.delete(event); } });
+      }
+    },
+    effect(fn) {
+      const dispose = fn();
+      return dispose;
+    },
+    on(event, fn) {
+      rootListeners.set(event, fn);
+      return () => rootListeners.delete(event);
+    },
+    webServer: { register() { return () => {}; } },
+    web: { registerSearchProvider: () => () => {} },
+    credentials,
+    settings,
+    llm,
+  };
+  apply(ctx, runtime);
+  assert.equal(adapterReplaces, 0);
+  assert.equal(directoryReplaces, 0);
+  assert.equal(typeof rootListeners.get('loader/volatile-update'), 'function');
+  assert.equal(childListeners.has('loader/volatile-update'), false);
+  providers = {
+    'qwenai-cloud-cn': {
+      tokenPlanEndpoint: 'official',
+      modelNames: { 'qwen3.8-max': { displayName: '常用模型' } },
+      visibleModels: ['qwen3.8-max'],
+    },
+  };
+  rootListeners.get('loader/volatile-update')();
+  assert.equal(adapterReplaces, 1);
+  assert.equal(directoryReplaces, 0);
+  assert.equal(registrations.length, 2);
+});
