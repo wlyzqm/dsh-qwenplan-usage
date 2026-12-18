@@ -3,10 +3,12 @@
  *
  * Adds the endpoint selector and model picker to the sidebar usage page's
  * settings tab, plus the composer model-selector styling. The picker lists
- * the route's full offer in a scrolling grid with per-model Auto review
- * checks, a forced listing refresh, and the save that writes `visibleModels`.
+ * the route's full offer, supports per-model naming/version overrides, local
+ * brand rules, discovery markers, Auto review checks, and the save that
+ * writes `visibleModels` and `modelNames`.
  */
 import { createIcon } from './icons.js';
+import QwenModelNames from '../../lib/shared/qwen-model-names.js';
 
 const PACKAGE = 'dsh-qwenplan-usage';
 /** Settings namespace this plugin exposes; also the provider-card slot key. */
@@ -53,8 +55,8 @@ const DICT = {
     unconfigured: '尚未配置供应商。请先保存一个模型端点。',
     title: '对话模型',
     count: '已选 {{picked}} / {{total}}',
-    hint: '勾选的模型会出现在对话选择器中。',
-    searchPlaceholder: '搜索模型或版本',
+    hint: '名称和版本号可单独编辑。',
+    searchPlaceholder: '搜索名称、ID 或版本',
     onlySelected: '仅看已选',
     selectAll: '全选',
     selectAllMatched: '全选匹配项',
@@ -64,25 +66,96 @@ const DICT = {
     expand: '展开',
     refresh: '刷新列表',
     refreshBusy: '刷新中…',
+    refreshDone: '已刷新 · {{count}} 个模型',
+    refreshNew: '，新发现 {{count}} 个',
+    refreshFailed: '刷新失败',
     testPicked: '检测已选',
     testingPrefix: '检测中',
-    testedPrefix: '已检测',
-    save: '保存选择',
+    save: '保存模型',
     saving: '保存中…',
     saved: '已保存',
+    savedModels: '已保存 {{count}} 个模型',
     savedEndpoint: '端点已保存',
     failed: '保存失败',
     loadFailed: '读取模型列表失败',
     loadingModels: '读取模型列表中…',
     loadFailedHint: '请确认插件宿主已重载，且模型端点可以访问。',
     empty: '端点没有返回可选的对话模型。',
-    emptyFilter: '没有符合条件的模型',
+    emptyFilter: '当前条件下没有匹配的模型。',
     emptyOnlySelected: '暂无已选模型，关闭「仅看已选」即可继续选择。',
     check: '检测',
     checking: '检测中…',
     'review.pending': '待检测',
-    'review.error': '请求失败',
-    refreshedPrefix: '已刷新，共',
+    'review.loading': '检测中',
+    'review.error': '检测失败',
+    probeRetry: '重试',
+    recheck: '重新检测',
+    probeSummary: '检测完成 · {{ok}} 个支持，{{no}} 个未适配',
+    probeSummaryFail: '，{{count}} 个失败，可重试',
+    newFilter: '新发现 {{count}}',
+    newLabel: '新',
+    nameButton: '命名',
+    editTitle: '编辑显示名和版本号',
+    nameDialogNew: '设置对话显示名',
+    nameDialogEdit: '编辑对话显示名',
+    modelId: '模型 ID',
+    displayName: '显示名称',
+    displayNamePlaceholder: '填写对话中的名称',
+    displayVersion: '版本号',
+    displayVersionPlaceholder: '可选',
+    recommendSame: '已按模型 ID 推荐',
+    recommendPrefix: '推荐',
+    recommendNone: '未识别命名格式，可手动填写',
+    restore: '恢复推荐',
+    duplicateWarning: '显示名和版本与其他模型相同，建议加上区分信息。',
+    emptyNameWarning: '显示名留空时，对话选择器用原始 ID 标识此模型。',
+    previewLabel: '对话框预览',
+    reviewLabel: '自动审查',
+    apply: '应用到列表',
+    chooseModel: '勾选此模型',
+    cancel: '取消',
+    close: '关闭',
+    applyNote: '已应用到列表，点击「保存模型」后生效。',
+    pendingName: '待命名',
+    changed: '{{count}} 项未保存',
+    previewButton: '对话预览',
+    savedTitle: '对话选择器',
+    savedCopy: '已保存 {{count}} 个模型，点击下方名称查看切换效果。',
+    savedNone: '还没有保存任何模型。',
+    savedUnsaved: '未保存的改动不会出现在这里。',
+    savedMissingName: '未命名',
+    brandAll: '全部品牌',
+    brandOther: '其他品牌',
+    brandAdd: '新增品牌规则',
+    brandAddTitle: '新增品牌规则',
+    brandEditTitle: '编辑品牌规则',
+    brandName: '品牌名称',
+    brandNamePlaceholder: '如 Nova',
+    brandPrefix: 'ID 前缀',
+    brandPrefixPlaceholder: '如 nova',
+    brandSeparator: '名称分隔符',
+    brandDash: '连字符',
+    brandSpace: '空格',
+    brandTrial: '试填模型 ID（仅预览）',
+    brandTrialPlaceholder: 'nova-5.6-flash-1214',
+    brandTrialResult: '推荐效果',
+    brandNoteTitle: '仅新增本地命名规则，不会添加模型。',
+    brandNoteBody: '模型仍从端点刷新获取。已手动修改的字段保持不变。',
+    brandRequired: '请填写品牌名称和 ID 前缀。',
+    brandPrefixConflict: '此前缀已被使用，请换一个前缀。',
+    brandPrefixInvalid: '请填写字母、数字、连字符或下划线组成的前缀。',
+    brandTrialHint: '可输入任意模型 ID 测试推荐，试填不会写入列表。',
+    brandMatchCount: '匹配现有模型 {{count}} 个。',
+    brandTrialNoMatch: '试填的 ID 未匹配此前缀。',
+    brandTrialLater: '后续刷新发现匹配模型时生效。',
+    brandTrialManual: '仅更新未手动修改的字段。',
+    brandTrialUnparsed: '未识别格式，推荐留空。',
+    brandSave: '保存本地规则',
+    brandSaving: '保存中…',
+    brandRemove: '移除规则',
+    brandRemoveConfirm: '移除这条本地规则？保留模型、勾选状态和手动名称。未修改的字段会重新推荐。',
+    brandSaved: '本地命名规则已保存，端点模型数量不变。',
+    brandRemoved: '已移除本地命名规则。',
   },
   en: {
     endpoint: 'Model endpoint',
@@ -121,8 +194,8 @@ const DICT = {
     unconfigured: 'The provider is not configured. Save a model endpoint first.',
     title: 'Chat models',
     count: 'Selected {{picked}} / {{total}}',
-    hint: 'Checked models appear in the chat selector.',
-    searchPlaceholder: 'Search model or version',
+    hint: 'Names and versions can be edited separately.',
+    searchPlaceholder: 'Search name, ID, or version',
     onlySelected: 'Selected only',
     selectAll: 'Select all',
     selectAllMatched: 'Select matching',
@@ -132,25 +205,96 @@ const DICT = {
     expand: 'Expand',
     refresh: 'Refresh list',
     refreshBusy: 'Refreshing…',
+    refreshDone: 'Refreshed · {{count}} models',
+    refreshNew: ', {{count}} new',
+    refreshFailed: 'Refresh failed',
     testPicked: 'Check picked',
     testingPrefix: 'Checking',
-    testedPrefix: 'Checked',
-    save: 'Save selection',
+    save: 'Save models',
     saving: 'Saving…',
     saved: 'Saved',
+    savedModels: 'Saved {{count}} models',
     savedEndpoint: 'Endpoint saved',
     failed: 'Save failed',
     loadFailed: 'Could not load the model list',
     loadingModels: 'Loading model list…',
     loadFailedHint: 'Check that the plugin host was reloaded and the model endpoint is reachable.',
     empty: 'This endpoint returned no chat models.',
-    emptyFilter: 'No matching models',
+    emptyFilter: 'No models match the current filters.',
     emptyOnlySelected: 'No models are selected. Turn off “Selected only” to keep choosing.',
     check: 'Check',
     checking: 'Checking…',
     'review.pending': 'Not checked',
-    'review.error': 'Request failed',
-    refreshedPrefix: 'Refreshed:',
+    'review.loading': 'Checking',
+    'review.error': 'Check failed',
+    probeRetry: 'Retry',
+    recheck: 'Check again',
+    probeSummary: 'Check finished · {{ok}} ready, {{no}} unverified',
+    probeSummaryFail: ', {{count}} failed and can be retried',
+    newFilter: 'New {{count}}',
+    newLabel: 'New',
+    nameButton: 'Name',
+    editTitle: 'Edit display name and version',
+    nameDialogNew: 'Set chat display name',
+    nameDialogEdit: 'Edit chat display name',
+    modelId: 'Model ID',
+    displayName: 'Display name',
+    displayNamePlaceholder: 'Name in chat',
+    displayVersion: 'Version',
+    displayVersionPlaceholder: 'Optional',
+    recommendSame: 'Recommended from the model ID',
+    recommendPrefix: 'Recommend',
+    recommendNone: 'Unrecognized ID format; fill it in manually',
+    restore: 'Restore',
+    duplicateWarning: 'This name and version match another model; add something to tell them apart.',
+    emptyNameWarning: 'With an empty display name, the chat selector shows the raw ID.',
+    previewLabel: 'Chat bubble preview',
+    reviewLabel: 'Auto review',
+    apply: 'Apply to list',
+    chooseModel: 'Select this model',
+    cancel: 'Cancel',
+    close: 'Close',
+    applyNote: 'Applied to the list. Press Save models to keep it.',
+    pendingName: 'Unnamed',
+    changed: '{{count}} unsaved',
+    previewButton: 'Chat preview',
+    savedTitle: 'Chat selector',
+    savedCopy: '{{count}} models saved. Click a name below to preview it.',
+    savedNone: 'No models are saved yet.',
+    savedUnsaved: 'Unsaved changes do not appear here.',
+    savedMissingName: 'Unnamed',
+    brandAll: 'All brands',
+    brandOther: 'Other brands',
+    brandAdd: 'Add brand rule',
+    brandAddTitle: 'Add brand rule',
+    brandEditTitle: 'Edit brand rule',
+    brandName: 'Brand name',
+    brandNamePlaceholder: 'e.g. Nova',
+    brandPrefix: 'ID prefix',
+    brandPrefixPlaceholder: 'e.g. nova',
+    brandSeparator: 'Name separator',
+    brandDash: 'Hyphen',
+    brandSpace: 'Space',
+    brandTrial: 'Trial model ID (preview only)',
+    brandTrialPlaceholder: 'nova-5.6-flash-1214',
+    brandTrialResult: 'Recommendation',
+    brandNoteTitle: 'Adds a local naming rule only; no model is added.',
+    brandNoteBody: 'Models still come from the endpoint refresh. Manually edited fields stay unchanged.',
+    brandRequired: 'Enter a brand name and an ID prefix.',
+    brandPrefixConflict: 'That prefix is already in use; choose another one.',
+    brandPrefixInvalid: 'Use letters, digits, hyphens, or underscores for the prefix.',
+    brandTrialHint: 'Enter any model ID to preview the recommendation; the trial is not written to the list.',
+    brandMatchCount: 'Matches {{count}} existing models.',
+    brandTrialNoMatch: 'The trial ID does not match this prefix.',
+    brandTrialLater: 'Takes effect when a later refresh discovers matching models.',
+    brandTrialManual: 'Only fields that were not edited manually are updated.',
+    brandTrialUnparsed: 'Unrecognized format; the recommendation stays empty.',
+    brandSave: 'Save local rule',
+    brandSaving: 'Saving…',
+    brandRemove: 'Remove rule',
+    brandRemoveConfirm: 'Remove this local rule? Models, selections, and manual names are kept. Unedited fields return to the recommendation.',
+    brandSaved: 'Local naming rule saved; the endpoint model count is unchanged.',
+    brandRemoved: 'Local naming rule removed.',
   },
 };
 
@@ -389,6 +533,46 @@ let Icon;
 let ctxRef;
 let translate = (key) => key;
 
+const KNOWN_PREFIX = 'qwenplan-usage:models:';
+const knownCache = new Map();
+
+/** Read the acknowledged model-id snapshot for one account/plan/endpoint scope. */
+function readKnown(scope) {
+  if (knownCache.has(scope)) return new Set(knownCache.get(scope));
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(KNOWN_PREFIX + scope);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const ids = parsed.filter((id) => typeof id === 'string');
+          knownCache.set(scope, ids);
+          return new Set(ids);
+        }
+      }
+    }
+  } catch {
+    // Browser storage may be unavailable; the in-memory cache still works.
+  }
+  return null;
+}
+
+/** Persist the acknowledged model-id snapshot for one scope. */
+function writeKnown(scope, ids) {
+  const list = [...ids];
+  knownCache.set(scope, list);
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(KNOWN_PREFIX + scope, JSON.stringify(list));
+  } catch {
+    // Ignore storage failures; the session cache remains authoritative.
+  }
+}
+
+/** Fill {{name}} placeholders in a dictionary string. */
+function fill(template, params) {
+  return String(template).replace(/\{\{(\w+)\}\}/g, (_, key) => (params && params[key] !== undefined ? String(params[key]) : ''));
+}
+
 /** Resolve a model badge's text for either a literal or a locale map. */
 function badgeText(badge) {
   const text = badge?.text;
@@ -547,152 +731,866 @@ function EndpointRow({ option, active, locked, busy, test, onSelect, onTest }) {
     React.createElement('span', null, translate('endpointTest')))));
 }
 
-/** Fetch the offer (optionally forcing a refetch) and the saved subset. */
-async function readPanel(refresh) {
-  const body = await getJson(`/qwenplan-usage/provider/models${refresh ? '?refresh=1' : ''}`);
-  const models = Array.isArray(body.models) ? body.models : [];
-  const offered = new Set(models.map((model) => model.id));
-  const saved = Array.isArray(body.visible) ? body.visible.filter((id) => offered.has(id)) : [];
+/** Normalize the per-model override object received from the host. */
+function sanitizeOverrides(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out = {};
+  if (typeof value.displayName === 'string') out.displayName = value.displayName;
+  if (typeof value.displayVersion === 'string') out.displayVersion = value.displayVersion;
+  return out;
+}
+
+/** Normalize the local brand rules received from the host. */
+function sanitizeBrandRules(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((rule) => rule && typeof rule.prefix === 'string' && typeof rule.label === 'string')
+    .map((rule) => ({ prefix: rule.prefix, label: rule.label, style: rule.style === 'space' ? 'space' : 'dash' }));
+}
+
+function sameOverrides(a, b) {
+  return (a?.displayName ?? undefined) === (b?.displayName ?? undefined)
+    && (a?.displayVersion ?? undefined) === (b?.displayVersion ?? undefined);
+}
+
+function brandPrefixOf(id, brandRules) {
+  return QwenModelNames.brandFor(id, brandRules)?.prefix || '*';
+}
+
+/** Chat-bubble preview used by the naming and saved dialogs. */
+function ChatChip({ name, version, id, remainingPercent, effort }) {
+  const remaining = typeof remainingPercent === 'number' && Number.isFinite(remainingPercent)
+    ? Math.max(0, Math.min(100, remainingPercent))
+    : null;
+  const label = remaining === null ? 'Q' : String(Math.round(remaining));
+  const ring = 'M21 1H31A10 10 0 0 1 31 21H11A10 10 0 0 1 11 1H21Z';
+  return React.createElement('div', {
+    className: 'qpu-chat-chip',
+    title: [name, version, id].filter(Boolean).join(' · '),
+  },
+  React.createElement('span', { className: 'qpu-chat-meter' },
+    React.createElement('svg', { viewBox: '0 0 42 22', 'aria-hidden': 'true' },
+      React.createElement('path', { d: ring, stroke: 'var(--qpu-chosen-edge)', fill: 'none' }),
+      remaining === null
+        ? null
+        : React.createElement('path', {
+          d: ring,
+          stroke: 'var(--qpu-meter)',
+          fill: 'none',
+          pathLength: 100,
+          strokeDasharray: `${remaining.toFixed(2)} ${(100 - remaining).toFixed(2)}`,
+        })),
+    label),
+  version === '' ? null : React.createElement('span', { className: 'qpu-chat-ver' }, version),
+  React.createElement('span', { className: 'qpu-chat-name' }, name === '' ? id : name),
+  effort ? React.createElement('span', { className: 'qpu-chat-effort' }, effort.charAt(0).toUpperCase() + effort.slice(1)) : null,
+  React.createElement(Icon, { name: 'down' }));
+}
+
+/** Review status shared by the model row and the naming dialog. */
+function reviewFor(model, endpointId, results, inEditor, busy) {
+  const entry = results[`${endpointId ?? ''}/${model.id}`];
+  if (entry !== undefined) {
+    if (entry.status === 'loading') {
+      return {
+        type: 'loading',
+        text: translate('review.loading'),
+        detail: undefined,
+        action: translate('review.loading'),
+        disabled: true,
+      };
+    }
+    if (entry.status === 'error') {
+      return {
+        type: 'error',
+        text: translate('review.error'),
+        detail: entry.detail,
+        action: translate('probeRetry'),
+        disabled: busy === 'test',
+      };
+    }
+    const ok = entry.status === 'ok';
+    return {
+      type: ok ? 'ok' : 'no',
+      text: badgeText(ok ? OK_BADGE : WARN_BADGE),
+      detail: entry.detail,
+      action: inEditor ? translate('recheck') : translate('check'),
+      disabled: busy === 'test',
+    };
+  }
+  if (model.reviewBadge === undefined) {
+    return {
+      type: 'pending',
+      text: translate('review.pending'),
+      detail: undefined,
+      action: translate('check'),
+      disabled: busy === 'test',
+    };
+  }
+  const ok = model.reviewBadge.tone === 'success';
   return {
-    models,
-    checked: saved.length > 0 ? saved : models.map((model) => model.id),
-    revision: await readRevision(),
-    configured: body.configured !== false,
+    type: ok ? 'ok' : 'no',
+    text: badgeText(model.reviewBadge),
+    detail: undefined,
+    action: inEditor ? translate('recheck') : translate('check'),
+    disabled: busy === 'test',
   };
 }
 
-/** Keep the saved/selected rows in front without disturbing relative order. */
-function sortByChecked(models, checked) {
-  const picked = new Set(checked);
-  return [...models].sort((a, b) => Number(picked.has(b.id)) - Number(picked.has(a.id)));
+function reviewClass(type) {
+  return type === 'ok' ? ' is-ok'
+    : type === 'loading' ? ' is-loading'
+      : type === 'error' ? ' is-error'
+        : '';
+}
+
+/** Native dialog wrapper with Escape handling and focus restoration. */
+function useDialog(ref, initialFocusRef, onClose) {
+  React.useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return undefined;
+    try {
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else if (!dialog.open) {
+        dialog.setAttribute('open', '');
+      }
+    } catch {
+      if (!dialog.open) dialog.setAttribute('open', '');
+    }
+    if (initialFocusRef?.current) initialFocusRef.current.focus();
+    return () => {
+      try {
+        if (dialog.open) dialog.close();
+      } catch {
+        dialog.removeAttribute('open');
+      }
+    };
+  }, []);
+  const onCancel = (event) => {
+    event.preventDefault();
+    onClose();
+  };
+  return onCancel;
+}
+
+/** Naming dialog: display name, version, recommendation, preview, and check. */
+function NamingDialog(props) {
+  const { model, draft, brandRules, isNew, resolvedNames, review } = props;
+  const dialogRef = React.useRef(null);
+  const nameRef = React.useRef(null);
+  const initial = QwenModelNames.resolve(model.id, draft.overrides, brandRules);
+  const [name, setName] = React.useState(initial.name);
+  const [version, setVersion] = React.useState(initial.version);
+  const [picked, setPicked] = React.useState(draft.picked);
+  const onCancel = useDialog(dialogRef, nameRef, props.onClose);
+  const recommendation = QwenModelNames.suggest(model.id, brandRules);
+  const same = name.trim() === recommendation.name && version.trim() === recommendation.version;
+  const hint = recommendation.name === ''
+    ? translate('recommendNone')
+    : same
+      ? translate('recommendSame')
+      : `${translate('recommendPrefix')}  ${[recommendation.name, recommendation.version].filter(Boolean).join('  ·  ')}`;
+  const duplicate = name.trim() !== '' && Object.entries(resolvedNames).some(([id, value]) => (
+    id !== model.id && value.name === name.trim() && value.version === version.trim()
+  ));
+  const warning = duplicate
+    ? translate('duplicateWarning')
+    : name.trim() === ''
+      ? translate('emptyNameWarning')
+      : '';
+  const submit = (event) => {
+    event.preventDefault();
+    props.onApply({
+      picked,
+      overrides: QwenModelNames.diff(model.id, name, version, brandRules),
+    });
+  };
+  return React.createElement('dialog', {
+    ref: dialogRef,
+    className: 'qpu-confirm qpu-model-dialog',
+    'aria-labelledby': 'qpu-name-title',
+    onCancel,
+  },
+  React.createElement('form', { onSubmit: submit, autoComplete: 'off' },
+    React.createElement('div', { className: 'qpu-row qpu-dialog-title' },
+      React.createElement('h2', { id: 'qpu-name-title' }, translate(isNew ? 'nameDialogNew' : 'nameDialogEdit')),
+      React.createElement('button', {
+        type: 'button', className: 'qpu-x', 'aria-label': translate('close'), onClick: props.onClose,
+      }, React.createElement(Icon, { name: 'close-x' }))),
+    React.createElement('div', { className: 'qpu-origin' },
+      translate('modelId'),
+      React.createElement('code', null, model.id)),
+    React.createElement('div', { className: 'qpu-name-fields' },
+      React.createElement('label', { className: 'qpu-field' },
+        translate('displayName'),
+        React.createElement('input', {
+          ref: nameRef,
+          type: 'text',
+          value: name,
+          placeholder: translate('displayNamePlaceholder'),
+          spellCheck: false,
+          onChange: (event) => setName(event.target.value),
+        })),
+      React.createElement('label', { className: 'qpu-field' },
+        translate('displayVersion'),
+        React.createElement('input', {
+          type: 'text',
+          value: version,
+          placeholder: translate('displayVersionPlaceholder'),
+          spellCheck: false,
+          onChange: (event) => setVersion(event.target.value),
+        }))),
+    React.createElement('div', { className: 'qpu-row qpu-rule-hint' },
+      React.createElement('span', null,
+        React.createElement(Icon, { name: 'spark', className: 'qpu-icon-small' }),
+        React.createElement('span', null, hint)),
+      React.createElement('button', {
+        type: 'button',
+        className: 'qpu-restore',
+        disabled: same || recommendation.name === '',
+        onClick: () => {
+          setName(recommendation.name);
+          setVersion(recommendation.version);
+        },
+      }, translate('restore'))),
+    warning === ''
+      ? null
+      : React.createElement('div', { className: 'qpu-alias-warning', role: 'status' }, warning),
+    React.createElement('div', { className: 'qpu-sample' },
+      React.createElement('span', null, translate('previewLabel')),
+      React.createElement('div', { className: 'qpu-live-chip' },
+        React.createElement(ChatChip, {
+          name: name.trim(),
+          version: version.trim(),
+          id: model.id,
+          remainingPercent: props.remainingPercent,
+          effort: model.defaultEffort,
+        }))),
+    React.createElement('div', { className: 'qpu-review-line' },
+      React.createElement('span', { className: 'qpu-check-title' }, translate('reviewLabel')),
+      React.createElement('span', {
+        className: 'qpu-review' + reviewClass(review.type),
+        role: 'status',
+        title: review.detail,
+      }, review.text),
+      React.createElement('button', {
+        type: 'button',
+        className: 'qpu-action',
+        disabled: review.disabled,
+        onClick: props.onProbe,
+      }, review.action)),
+    React.createElement('div', { className: 'qpu-edit-footer' },
+      React.createElement('label', { className: 'qpu-add-choice' },
+        React.createElement('span', { className: 'qpu-check' },
+          React.createElement('input', {
+            type: 'checkbox',
+            checked: picked,
+            onChange: (event) => setPicked(event.target.checked),
+          }),
+          React.createElement('span', { className: 'qpu-check-mark', 'aria-hidden': 'true' },
+            React.createElement(Icon, { name: 'tick' }))),
+        translate('chooseModel')),
+      React.createElement('div', { className: 'qpu-actions' },
+        React.createElement('button', {
+          type: 'button', className: 'qpu-action', onClick: props.onClose,
+        }, translate('cancel')),
+        React.createElement('button', {
+          type: 'submit', className: 'qpu-action qpu-primary',
+        }, translate('apply'))))));
+}
+
+/** Brand rule dialog: local naming rules only, never adds or requests models. */
+function BrandRuleDialog(props) {
+  const { rule, brandRules, models } = props;
+  const dialogRef = React.useRef(null);
+  const labelRef = React.useRef(null);
+  const [label, setLabel] = React.useState(rule?.label ?? '');
+  const [prefix, setPrefix] = React.useState(rule?.prefix ?? '');
+  const [style, setStyle] = React.useState(rule?.style === 'space' ? 'space' : 'dash');
+  const [trial, setTrial] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const onCancel = useDialog(dialogRef, labelRef, () => { if (!busy) props.onClose(); });
+  const draft = {
+    prefix: prefix.trim().toLowerCase().replace(/[-_]+$/u, ''),
+    label: label.trim(),
+    style: style === 'space' ? 'space' : 'dash',
+  };
+  const others = brandRules.filter((entry) => entry.prefix !== rule?.prefix);
+  const conflict = [...QwenModelNames.defaults, ...others].some((entry) => entry.prefix === draft.prefix) || draft.prefix === 'auto';
+  const badPrefix = draft.prefix !== '' && !/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(draft.prefix);
+  const validation = conflict
+    ? translate('brandPrefixConflict')
+    : badPrefix
+      ? translate('brandPrefixInvalid')
+      : draft.prefix === '' || draft.label === ''
+        ? translate('brandRequired')
+        : '';
+  const usable = validation === '' && draft.prefix !== '' && draft.label !== '';
+  const rules = usable ? [...others, draft] : brandRules;
+  const sample = draft.prefix || 'nova';
+  const current = models.find((model) => model.id.toLowerCase().startsWith(`${sample}-`));
+  const placeholder = current?.id ?? `${sample}-5.6-flash-1214`;
+  const tid = trial.trim() || (usable ? placeholder : '');
+  const preview = QwenModelNames.suggest(tid, rules);
+  const hit = QwenModelNames.brandFor(tid, rules)?.prefix === draft.prefix;
+  const count = usable ? models.filter((model) => QwenModelNames.brandFor(model.id, rules)?.prefix === draft.prefix).length : 0;
+  const note = error !== ''
+    ? error
+    : validation !== ''
+      ? validation
+      : !usable
+        ? translate('brandTrialHint')
+        : fill(translate('brandMatchCount'), { count })
+          + (!hit ? translate('brandTrialNoMatch') : count === 0 ? translate('brandTrialLater') : translate('brandTrialManual'));
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!usable || busy) return;
+    setBusy(true);
+    setError('');
+    const ok = await props.onSave(draft);
+    if (!ok) {
+      if (props.alive !== false) {
+        setBusy(false);
+        setError(translate('failed'));
+      }
+      return;
+    }
+    if (props.alive !== false) {
+      setBusy(false);
+      props.onClose();
+    }
+  };
+  const remove = async () => {
+    if (!rule || busy) return;
+    let confirmed = true;
+    try {
+      if (typeof window.confirm === 'function') confirmed = window.confirm(translate('brandRemoveConfirm'));
+    } catch {
+      confirmed = true;
+    }
+    if (!confirmed) return;
+    setBusy(true);
+    setError('');
+    const ok = await props.onDelete(rule);
+    if (props.alive === false) return;
+    setBusy(false);
+    if (ok) props.onClose();
+    else setError(translate('failed'));
+  };
+  return React.createElement('dialog', {
+    ref: dialogRef,
+    className: 'qpu-confirm qpu-model-dialog',
+    'aria-labelledby': 'qpu-brand-title',
+    onCancel,
+  },
+  React.createElement('form', { onSubmit: submit, autoComplete: 'off' },
+    React.createElement('div', { className: 'qpu-row qpu-dialog-title' },
+      React.createElement('h2', { id: 'qpu-brand-title' }, translate(rule ? 'brandEditTitle' : 'brandAddTitle')),
+      React.createElement('button', {
+        type: 'button', className: 'qpu-x', 'aria-label': translate('close'), onClick: () => { if (!busy) props.onClose(); },
+      }, React.createElement(Icon, { name: 'close-x' }))),
+    React.createElement('div', { className: 'qpu-local-note' },
+      React.createElement(Icon, { name: 'shield' }),
+      React.createElement('div', null,
+        React.createElement('strong', null, translate('brandNoteTitle')),
+        React.createElement('br'),
+        translate('brandNoteBody'))),
+    React.createElement('div', { className: 'qpu-brand-fields' },
+      React.createElement('label', { className: 'qpu-field' },
+        translate('brandName'),
+        React.createElement('input', {
+          ref: labelRef,
+          type: 'text',
+          value: label,
+          placeholder: translate('brandNamePlaceholder'),
+          spellCheck: false,
+          onChange: (event) => { setLabel(event.target.value); setError(''); },
+        })),
+      React.createElement('label', { className: 'qpu-field' },
+        translate('brandPrefix'),
+        React.createElement('input', {
+          type: 'text',
+          value: prefix,
+          placeholder: translate('brandPrefixPlaceholder'),
+          spellCheck: false,
+          onChange: (event) => { setPrefix(event.target.value); setError(''); },
+        }))),
+    React.createElement('div', { className: 'qpu-row qpu-format-line' },
+      React.createElement('span', null, translate('brandSeparator')),
+      React.createElement('div', { className: 'qpu-format-choice', role: 'radiogroup', 'aria-label': translate('brandSeparator') },
+        React.createElement('label', null,
+          React.createElement('input', {
+            type: 'radio', name: 'qpu-brand-sep', value: 'dash', checked: style === 'dash',
+            onChange: () => setStyle('dash'),
+          }),
+          translate('brandDash')),
+        React.createElement('label', null,
+          React.createElement('input', {
+            type: 'radio', name: 'qpu-brand-sep', value: 'space', checked: style === 'space',
+            onChange: () => setStyle('space'),
+          }),
+          translate('brandSpace')))),
+    React.createElement('div', { className: 'qpu-try-area' },
+      React.createElement('label', { className: 'qpu-field' },
+        translate('brandTrial'),
+        React.createElement('input', {
+          type: 'text',
+          value: trial,
+          placeholder,
+          spellCheck: false,
+          onChange: (event) => { setTrial(event.target.value); setError(''); },
+        })),
+      React.createElement('div', { className: 'qpu-trial-result' },
+        React.createElement('span', null, translate('brandTrialResult')),
+        React.createElement('strong', null, preview.name),
+        preview.version === ''
+          ? null
+          : React.createElement('span', { className: 'qpu-version' }, preview.version)),
+      React.createElement('div', { className: 'qpu-trial-note' },
+        (tid !== '' && preview.name === '' ? translate('brandTrialUnparsed') : '') + note)),
+    error === ''
+      ? null
+      : React.createElement('div', { className: 'qpu-alias-warning', role: 'alert' }, error),
+    React.createElement('div', { className: 'qpu-edit-footer' },
+      rule === null
+        ? React.createElement('span')
+        : React.createElement('button', {
+          type: 'button', className: 'qpu-control qpu-delete-brand', disabled: busy, onClick: () => void remove(),
+        }, translate('brandRemove')),
+      React.createElement('div', { className: 'qpu-actions' },
+        React.createElement('button', {
+          type: 'button', className: 'qpu-action', disabled: busy, onClick: props.onClose,
+        }, translate('cancel')),
+        React.createElement('button', {
+          type: 'submit', className: 'qpu-action qpu-primary', disabled: busy || !usable,
+        }, busy ? translate('brandSaving') : translate('brandSave'))))));
+}
+
+/** Saved conversation-selector preview dialog. */
+function SavedDialog(props) {
+  const dialogRef = React.useRef(null);
+  const closeRef = React.useRef(null);
+  const [previewId, setPreviewId] = React.useState(props.saved[0]?.id ?? null);
+  const onCancel = useDialog(dialogRef, closeRef, props.onClose);
+  const chosen = props.saved.find((entry) => entry.id === previewId) ?? props.saved[0];
+  const copy = props.saved.length === 0
+    ? translate('savedNone')
+    : fill(translate('savedCopy'), { count: props.saved.length }) + (props.unsaved ? ` ${translate('savedUnsaved')}` : '');
+  return React.createElement('dialog', {
+    ref: dialogRef,
+    className: 'qpu-confirm qpu-model-dialog',
+    'aria-labelledby': 'qpu-saved-title',
+    onCancel,
+  },
+  React.createElement('div', { className: 'qpu-row qpu-dialog-title' },
+    React.createElement('h2', { id: 'qpu-saved-title' }, translate('savedTitle')),
+    React.createElement('button', {
+      ref: closeRef, type: 'button', className: 'qpu-x', 'aria-label': translate('close'), onClick: props.onClose,
+    }, React.createElement(Icon, { name: 'close-x' }))),
+  React.createElement('p', null, copy),
+  chosen === undefined
+    ? null
+    : React.createElement('div', { className: 'qpu-sample qpu-saved-chip' },
+      React.createElement(ChatChip, {
+        name: chosen.value.name,
+        version: chosen.value.version,
+        id: chosen.id,
+        remainingPercent: props.remainingPercent,
+        effort: chosen.effort,
+      })),
+  props.saved.length === 0
+    ? null
+    : React.createElement('div', { className: 'qpu-saved-list' },
+      props.saved.map((entry) => React.createElement('button', {
+        key: entry.id,
+        type: 'button',
+        className: 'qpu-saved-row',
+        'aria-pressed': entry.id === chosen?.id,
+        onClick: () => setPreviewId(entry.id),
+      },
+      React.createElement('span', { className: 'qpu-identity' },
+        React.createElement('span', { className: 'qpu-saved-name' },
+          entry.value.name === '' ? translate('savedMissingName') : entry.value.name,
+          entry.value.version === ''
+            ? null
+            : React.createElement('span', { className: 'qpu-version' }, entry.value.version)),
+        React.createElement('code', null, entry.id)),
+      entry.id === chosen?.id ? React.createElement(Icon, { name: 'tick' }) : null))));
 }
 
 /** The provider-card picker. */
-function ModelPicker() {
+function ModelPicker({ endpointId = null, baseURL = '', scopeKey = '', remainingPercent = null }) {
   const [phase, setPhase] = React.useState('loading');
   const [error, setError] = React.useState('');
   const [expanded, setExpanded] = React.useState(true);
   const [models, setModels] = React.useState([]);
-  const [checked, setChecked] = React.useState([]);
-  const [checks, setChecks] = React.useState({});
-  const [revision, setRevision] = React.useState(undefined);
+  const [drafts, setDrafts] = React.useState({});
+  const [committed, setCommitted] = React.useState({});
+  const [preserved, setPreserved] = React.useState({ visible: [], overrides: {} });
+  const [savedOrder, setSavedOrder] = React.useState([]);
+  const [brandRules, setBrandRules] = React.useState([]);
+  const [known, setKnown] = React.useState(() => new Set());
+  const [reviewResults, setReviewResults] = React.useState({});
   const [busy, setBusy] = React.useState(undefined);
   const [note, setNote] = React.useState(undefined);
   const [query, setQuery] = React.useState('');
   const [onlySelected, setOnlySelected] = React.useState(false);
+  const [currentBrand, setCurrentBrand] = React.useState('');
+  const [freshOnly, setFreshOnly] = React.useState(false);
+  const [brandMenuOpen, setBrandMenuOpen] = React.useState(false);
+  const [editingId, setEditingId] = React.useState(null);
+  const [brandDialog, setBrandDialog] = React.useState(null);
+  const [savedOpen, setSavedOpen] = React.useState(false);
   const alive = React.useRef(true);
+  const draftsRef = React.useRef(drafts);
+  draftsRef.current = drafts;
+  const committedRef = React.useRef(committed);
+  committedRef.current = committed;
+  const modelsRef = React.useRef(models);
+  modelsRef.current = models;
+  const knownRef = React.useRef(known);
+  knownRef.current = known;
+  const savedOrderRef = React.useRef(savedOrder);
+  savedOrderRef.current = savedOrder;
+  const preservedRef = React.useRef(preserved);
+  preservedRef.current = preserved;
+  const brandRulesRef = React.useRef(brandRules);
+  brandRulesRef.current = brandRules;
+  const knownReadyRef = React.useRef(false);
+  const noteTimer = React.useRef(undefined);
+  const brandsRef = React.useRef(null);
+  const brandFilterRef = React.useRef(null);
+  const storageScope = [scopeKey, endpointId ?? '', baseURL ?? ''].join('|');
 
-  React.useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
+  const showNote = React.useCallback((message) => {
+    if (noteTimer.current !== undefined) window.clearTimeout(noteTimer.current);
+    setNote(message);
+    noteTimer.current = window.setTimeout(() => {
+      if (alive.current) setNote(undefined);
+    }, 3600);
   }, []);
 
-  const apply = React.useCallback((next) => {
+  const adopt = React.useCallback((body, preserveDrafts) => {
     if (!alive.current) return;
-    setModels(sortByChecked(next.models, next.checked));
-    setChecked(next.checked);
-    setChecks({});
-    setRevision(next.revision);
+    const raw = Array.isArray(body.models) ? body.models : [];
+    const seen = new Set();
+    const offered = [];
+    for (const model of raw) {
+      if (!model || typeof model.id !== 'string' || model.id === '' || seen.has(model.id)) continue;
+      seen.add(model.id);
+      offered.push(model);
+    }
+    const offeredIds = new Set(offered.map((model) => model.id));
+    const nextBrandRules = sanitizeBrandRules(body.brandRules);
+    const savedVisible = Array.isArray(body.visible)
+      ? body.visible.filter((id) => typeof id === 'string')
+      : [];
+    const savedNamesRaw = body.modelNames !== null && typeof body.modelNames === 'object' && !Array.isArray(body.modelNames)
+      ? body.modelNames
+      : {};
+    const savedNames = {};
+    const unlistedOverrides = {};
+    for (const [id, value] of Object.entries(savedNamesRaw)) {
+      const clean = sanitizeOverrides(value);
+      if (Object.keys(clean).length === 0) continue;
+      if (offeredIds.has(id)) savedNames[id] = clean;
+      else unlistedOverrides[id] = clean;
+    }
+    setPreserved({
+      visible: savedVisible.filter((id) => !offeredIds.has(id)),
+      overrides: unlistedOverrides,
+    });
+    setSavedOrder(savedVisible);
+
+    let knownSet;
+    if (!knownReadyRef.current) {
+      const stored = readKnown(storageScope);
+      const ids = stored === null ? [...offeredIds] : stored;
+      if (stored === null) writeKnown(storageScope, ids);
+      knownSet = new Set(ids);
+      knownReadyRef.current = true;
+    } else {
+      knownSet = new Set(knownRef.current);
+    }
+    knownRef.current = knownSet;
+    setKnown(new Set(knownSet));
+
+    const isNewId = (id) => !knownSet.has(id);
+    const nextCommitted = {};
+    for (const model of offered) {
+      const id = model.id;
+      const picked = savedVisible.length > 0
+        ? savedVisible.includes(id)
+        : !isNewId(id);
+      nextCommitted[id] = {
+        picked,
+        overrides: { ...(savedNames[id] ?? {}) },
+      };
+    }
+    const previousIds = new Set(modelsRef.current.map((model) => model.id));
+    const previousDrafts = draftsRef.current;
+    const nextDrafts = {};
+    for (const model of offered) {
+      const id = model.id;
+      const committedEntry = nextCommitted[id];
+      const previous = previousIds.has(id) ? previousDrafts[id] : undefined;
+      nextDrafts[id] = preserveDrafts && previous !== undefined
+        ? { picked: previous.picked, overrides: { ...previous.overrides } }
+        : { picked: committedEntry.picked, overrides: { ...committedEntry.overrides } };
+    }
+    const ordered = [...offered].sort((a, b) => (
+      Number(isNewId(b.id)) - Number(isNewId(a.id))
+      || Number(nextCommitted[b.id]?.picked) - Number(nextCommitted[a.id]?.picked)
+    ));
+    setModels(ordered);
+    setDrafts(nextDrafts);
+    setCommitted(nextCommitted);
+    setBrandRules(nextBrandRules);
+    brandRulesRef.current = nextBrandRules;
     setError('');
-    setPhase(next.configured ? 'ready' : 'unconfigured');
-  }, []);
+    setPhase(body.configured === false ? 'unconfigured' : 'ready');
+  }, [storageScope]);
 
   const load = React.useCallback((force) => {
     setPhase('loading');
     setError('');
-    void readPanel(force).then(apply).catch((failure) => {
+    void getJson(`/qwenplan-usage/provider/models${force ? '?refresh=1' : ''}`).then((body) => {
+      adopt(body, false);
+    }).catch((failure) => {
       if (!alive.current) return;
       setError(String(failure?.message ?? failure));
       setPhase('failed');
     });
-  }, [apply]);
+  }, [adopt]);
 
   React.useEffect(() => {
+    alive.current = true;
     load(false);
+    return () => {
+      alive.current = false;
+      if (noteTimer.current !== undefined) window.clearTimeout(noteTimer.current);
+    };
   }, [load]);
+
+  React.useEffect(() => {
+    if (!brandMenuOpen) return undefined;
+    const onDown = (event) => {
+      if (brandsRef.current !== null && !brandsRef.current.contains(event.target)) setBrandMenuOpen(false);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setBrandMenuOpen(false);
+        brandFilterRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [brandMenuOpen]);
 
   const refresh = async () => {
     setBusy('refresh');
     try {
-      const next = await readPanel(true);
-      setQuery('');
-      setOnlySelected(false);
-      apply(next);
-      setNote(`${translate('refreshedPrefix')} ${next.models.length}`);
+      const body = await getJson('/qwenplan-usage/provider/models?refresh=1');
+      if (!alive.current) return;
+      adopt(body, true);
+      const ids = new Set();
+      if (Array.isArray(body.models)) {
+        for (const model of body.models) {
+          if (model && typeof model.id === 'string') ids.add(model.id);
+        }
+      }
+      const fresh = [...ids].filter((id) => !knownRef.current.has(id)).length;
+      showNote(
+        fill(translate('refreshDone'), { count: ids.size })
+        + (fresh > 0 ? fill(translate('refreshNew'), { count: fresh }) : ''),
+      );
     } catch (failure) {
-      setNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
+      if (alive.current) showNote(`${translate('refreshFailed')}: ${String(failure?.message ?? failure)}`);
     } finally {
       if (alive.current) setBusy(undefined);
     }
   };
 
-  const testOne = async (model) => {
-    setChecks((current) => ({ ...current, [model.id]: { status: 'running' } }));
+  const runProbe = async (model) => {
+    const key = `${endpointId ?? ''}/${model.id}`;
+    setReviewResults((current) => ({ ...current, [key]: { status: 'loading' } }));
     try {
-      const outcome = await postJson('/qwenplan-usage/provider/review-check', { model: model.id });
-      if (!alive.current) return;
-      setModels((current) => current.map((entry) => (entry.id === model.id
-        ? { ...entry, reviewBadge: outcome.ok ? OK_BADGE : WARN_BADGE }
-        : entry)));
-      setChecks((current) => ({
-        ...current,
-        [model.id]: {
-          status: outcome.ok ? 'pass' : 'fail',
-          detail: outcome.ok
-            ? `${outcome.verdict} · ${outcome.risk ?? ''} · ${outcome.latencyMs}ms`
-            : String(outcome.detail ?? outcome.verdict ?? ''),
-        },
-      }));
+      const outcome = await postJson('/qwenplan-usage/provider/review-check', {
+        model: model.id,
+        ...(endpointId === null ? {} : { endpoint: endpointId }),
+      });
+      if (!alive.current) return undefined;
+      const status = outcome.ok === true ? 'ok' : 'no';
+      const detail = outcome.ok === true
+        ? [outcome.verdict, outcome.risk, `${outcome.latencyMs}ms`].filter(Boolean).join(' · ')
+        : String(outcome.detail ?? outcome.verdict ?? '');
+      setReviewResults((current) => ({ ...current, [key]: { status, detail } }));
+      return status;
     } catch (failure) {
-      if (!alive.current) return;
-      setChecks((current) => ({
+      if (!alive.current) return undefined;
+      setReviewResults((current) => ({
         ...current,
-        [model.id]: { status: 'error', detail: String(failure?.message ?? failure) },
+        [key]: { status: 'error', detail: String(failure?.message ?? failure) },
       }));
+      return 'error';
     }
   };
 
   const testPicked = async () => {
-    const targets = models.filter((model) => checked.includes(model.id));
+    const targets = modelsRef.current.filter((model) => draftsRef.current[model.id]?.picked);
     setBusy('test');
+    let ok = 0;
+    let no = 0;
+    let failed = 0;
     for (const [index, model] of targets.entries()) {
       if (!alive.current) return;
-      setNote(`${translate('testingPrefix')} ${index}/${targets.length}`);
-      await testOne(model);
+      setNote(`${translate('testingPrefix')} ${index + 1}/${targets.length}`);
+      const status = await runProbe(model);
+      if (status === 'ok') ok += 1;
+      else if (status === 'no') no += 1;
+      else if (status === 'error') failed += 1;
     }
     if (alive.current) {
       setBusy(undefined);
-      setNote(`${translate('testedPrefix')} ${targets.length}/${targets.length}`);
+      showNote(
+        fill(translate('probeSummary'), { ok, no })
+        + (failed > 0 ? fill(translate('probeSummaryFail'), { count: failed }) : ''),
+      );
     }
   };
 
-  const save = async () => {
-    const target = [...checked];
+  const saveModels = async () => {
+    const offered = modelsRef.current;
+    const offerIds = new Set(offered.map((model) => model.id));
+    const draftState = draftsRef.current;
+    const committedState = committedRef.current;
+    const rules = brandRulesRef.current;
+    const selected = offered.filter((model) => draftState[model.id]?.picked).map((model) => model.id);
+    if (selected.length === 0) return;
+    const selectedSet = new Set(selected);
+    const previousOrder = savedOrderRef.current;
+    const kept = previousOrder.filter((id) => offerIds.has(id) && selectedSet.has(id));
+    const added = selected.filter((id) => !kept.includes(id));
+    const nextVisible = [...kept, ...added, ...preservedRef.current.visible];
+    const nextNames = { ...preservedRef.current.overrides };
+    const normalized = {};
+    const dirtyIds = new Set();
+    for (const model of offered) {
+      const draft = draftState[model.id] ?? { picked: false, overrides: {} };
+      const previous = committedState[model.id] ?? { picked: false, overrides: {} };
+      const resolved = QwenModelNames.resolve(model.id, draft.overrides, rules);
+      const diff = QwenModelNames.diff(model.id, resolved.name, resolved.version, rules);
+      if (draft.picked !== previous.picked || !sameOverrides(draft.overrides, previous.overrides)) {
+        dirtyIds.add(model.id);
+      }
+      normalized[model.id] = { picked: draft.picked, overrides: diff };
+      if (Object.keys(diff).length > 0) nextNames[model.id] = diff;
+    }
     setBusy('save');
     try {
-      const expected = revision ?? (await readRevision());
-      await mutateSettings([{
-        op: 'set',
-        path: ['providers', ROUTE, 'visibleModels'],
-        value: target,
-      }], expected);
+      await mutateSettings([
+        { op: 'set', path: ['providers', ROUTE, 'visibleModels'], value: nextVisible },
+        { op: 'set', path: ['providers', ROUTE, 'modelNames'], value: nextNames },
+      ], await readRevision());
       if (!alive.current) return;
-      setRevision(await readRevision());
-      setModels((current) => sortByChecked(current, target));
-      setNote(translate('saved'));
+      const nextKnown = new Set(knownRef.current);
+      for (const model of offered) {
+        if (normalized[model.id].picked || dirtyIds.has(model.id)) nextKnown.add(model.id);
+      }
+      writeKnown(storageScope, nextKnown);
+      knownRef.current = nextKnown;
+      const ordered = [...offered].sort((a, b) => (
+        Number(!nextKnown.has(b.id)) - Number(!nextKnown.has(a.id))
+        || Number(normalized[b.id]?.picked) - Number(normalized[a.id]?.picked)
+      ));
+      const updatedDrafts = {};
+      for (const model of ordered) {
+        updatedDrafts[model.id] = {
+          picked: normalized[model.id].picked,
+          overrides: { ...normalized[model.id].overrides },
+        };
+      }
+      knownRef.current = nextKnown;
+      setKnown(nextKnown);
+      committedRef.current = normalized;
+      setCommitted(normalized);
+      setDrafts(updatedDrafts);
+      setSavedOrder(nextVisible);
+      setModels(ordered);
+      if (freshOnly && !ordered.some((model) => !nextKnown.has(model.id))) setFreshOnly(false);
+      showNote(fill(translate('savedModels'), { count: selected.length }));
     } catch (failure) {
-      if (alive.current) setNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
+      if (alive.current) showNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
     } finally {
       if (alive.current) setBusy(undefined);
     }
   };
 
-  const toggle = (id, next) => {
-    setChecked((current) => (next
-      ? (current.includes(id) ? current : [...current, id])
-      : current.filter((value) => value !== id)));
-    setNote(undefined);
+  const saveBrandRule = async (rule) => {
+    const current = brandRulesRef.current;
+    const existing = brandDialog?.rule ?? null;
+    const nextRules = existing === null
+      ? [...current, rule]
+      : current.map((entry) => (entry.prefix === existing.prefix ? rule : entry));
+    try {
+      await mutateSettings([
+        { op: 'set', path: ['providers', ROUTE, 'brandRules'], value: nextRules },
+      ], await readRevision());
+      if (!alive.current) return false;
+      brandRulesRef.current = nextRules;
+      setBrandRules(nextRules);
+      if (existing !== null && currentBrand === existing.prefix) setCurrentBrand(rule.prefix);
+      showNote(translate('brandSaved'));
+      return true;
+    } catch (failure) {
+      if (alive.current) showNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
+      return false;
+    }
   };
+
+  const deleteBrandRule = async (rule) => {
+    const nextRules = brandRulesRef.current.filter((entry) => entry.prefix !== rule.prefix);
+    try {
+      await mutateSettings([
+        { op: 'set', path: ['providers', ROUTE, 'brandRules'], value: nextRules },
+      ], await readRevision());
+      if (!alive.current) return false;
+      brandRulesRef.current = nextRules;
+      setBrandRules(nextRules);
+      if (currentBrand === rule.prefix) setCurrentBrand('');
+      showNote(translate('brandRemoved'));
+      return true;
+    } catch (failure) {
+      if (alive.current) showNote(`${translate('failed')}: ${String(failure?.message ?? failure)}`);
+      return false;
+    }
+  };
+
+  const freshCount = models.filter((model) => !known.has(model.id)).length;
+  const brandOptions = [
+    { prefix: '', label: translate('brandAll') },
+    ...QwenModelNames.defaults,
+    ...brandRules,
+    ...(models.some((model) => brandPrefixOf(model.id, brandRules) === '*')
+      ? [{ prefix: '*', label: translate('brandOther') }]
+      : []),
+  ];
+
+  React.useEffect(() => {
+    if (freshCount === 0 && freshOnly) setFreshOnly(false);
+  }, [freshCount, freshOnly]);
+
+  React.useEffect(() => {
+    if (currentBrand !== '' && !brandOptions.some((entry) => entry.prefix === currentBrand)) {
+      setCurrentBrand('');
+    }
+  }, [currentBrand, brandRules, models]);
 
   if (phase === 'loading' && models.length === 0) {
     return React.createElement('div', { className: 'qpu-picker-state' },
@@ -714,34 +1612,68 @@ function ModelPicker() {
   }
 
   const frozen = busy !== undefined;
-  const picked = checked.length;
+  const selected = models.filter((model) => drafts[model.id]?.picked).length;
+  const changed = models.filter((model) => {
+    const draft = drafts[model.id] ?? { picked: false, overrides: {} };
+    const saved = committed[model.id] ?? { picked: false, overrides: {} };
+    return draft.picked !== saved.picked || !sameOverrides(draft.overrides, saved.overrides);
+  }).length;
+  const resolvedNames = {};
+  for (const model of models) {
+    resolvedNames[model.id] = QwenModelNames.resolve(model.id, drafts[model.id]?.overrides ?? {}, brandRules);
+  }
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matched = models.filter((model) => {
-    const version = model.badge === undefined ? '' : badgeText(model.badge);
-    const text = [model.name ?? '', model.id ?? '', version].join(' ').toLowerCase();
+  const matches = (model) => {
+    if (currentBrand !== '' && brandPrefixOf(model.id, brandRules) !== currentBrand) return false;
+    if (freshOnly && known.has(model.id)) return false;
+    if (onlySelected && !drafts[model.id]?.picked) return false;
+    if (terms.length === 0) return true;
+    const value = resolvedNames[model.id];
+    const guess = QwenModelNames.suggest(model.id, brandRules);
+    const text = [model.id, value.name, value.version, guess.name, guess.version].join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
-  });
-  const visible = onlySelected ? matched.filter((model) => checked.includes(model.id)) : matched;
-  const queryActive = query.trim() !== '';
-  const matchedUnpicked = matched.some((model) => !checked.includes(model.id));
-  const matchedPicked = matched.some((model) => checked.includes(model.id));
+  };
+  const visibleModels = models.filter(matches);
+  const currentBrandLabel = brandOptions.find((entry) => entry.prefix === currentBrand)?.label ?? translate('brandAll');
+  const filtered = query.trim() !== '' || currentBrand !== '' || freshOnly || onlySelected;
+  const hasUnpicked = visibleModels.some((model) => !drafts[model.id]?.picked);
+  const hasPicked = visibleModels.some((model) => drafts[model.id]?.picked);
+  const emptyText = onlySelected && selected === 0 ? translate('emptyOnlySelected') : translate('emptyFilter');
+  const editingModel = editingId === null ? undefined : models.find((model) => model.id === editingId);
+  const savedModels = models
+    .filter((model) => committed[model.id]?.picked)
+    .map((model) => ({
+      id: model.id,
+      effort: model.defaultEffort,
+      value: QwenModelNames.resolve(model.id, committed[model.id]?.overrides ?? {}, brandRules),
+    }));
 
-  const selectMatched = () => {
-    const ids = new Set(matched.map((model) => model.id));
-    setChecked((current) => {
-      const next = [...current];
-      for (const model of models) {
-        if (ids.has(model.id) && !next.includes(model.id)) next.push(model.id);
+  const toggleModel = (id, picked) => {
+    setDrafts((current) => ({
+      ...current,
+      [id]: {
+        picked,
+        overrides: { ...(current[id]?.overrides ?? {}) },
+      },
+    }));
+  };
+
+  const selectMatched = (value) => {
+    setDrafts((current) => {
+      const next = { ...current };
+      for (const model of visibleModels) {
+        next[model.id] = {
+          picked: value,
+          overrides: { ...(current[model.id]?.overrides ?? {}) },
+        };
       }
       return next;
     });
-    setNote(undefined);
   };
 
-  const clearMatched = () => {
-    const ids = new Set(matched.map((model) => model.id));
-    setChecked((current) => current.filter((id) => !ids.has(id)));
-    setNote(undefined);
+  const openBrandDialog = (rule) => {
+    setBrandMenuOpen(false);
+    setBrandDialog({ rule });
   };
 
   const header = React.createElement('div', { className: 'qpu-models-top qpu-row qpu-section-head' },
@@ -760,12 +1692,78 @@ function ModelPicker() {
           React.createElement('span', { className: 'qpu-section-name' }, translate('title')),
           React.createElement(Icon, { name: 'down', className: 'qpu-arrow' }))),
         React.createElement('span', { className: 'qpu-count', 'aria-live': 'polite' },
-          translate('count').replace('{{picked}}', String(picked)).replace('{{total}}', String(models.length)))),
+          fill(translate('count'), { picked: selected, total: models.length })),
+        expanded && freshCount > 0
+          ? React.createElement('button', {
+            type: 'button',
+            className: 'qpu-fresh-filter',
+            'aria-pressed': freshOnly,
+            onClick: () => {
+              const next = !freshOnly;
+              setFreshOnly(next);
+              if (next) {
+                setOnlySelected(false);
+                setQuery('');
+                setCurrentBrand('');
+                setBrandMenuOpen(false);
+              }
+            },
+          }, fill(translate('newFilter'), { count: freshCount }))
+          : null),
       expanded
         ? React.createElement('p', { className: 'qpu-notice qpu-subtitle' }, translate('hint'))
         : null),
     expanded
       ? React.createElement('div', { className: 'qpu-choice-tools' },
+        React.createElement('div', { className: 'qpu-brands', ref: brandsRef },
+          React.createElement('button', {
+            ref: brandFilterRef,
+            type: 'button',
+            className: 'qpu-brand-filter',
+            'aria-expanded': brandMenuOpen,
+            'aria-controls': 'qpu-brand-menu',
+            onClick: () => setBrandMenuOpen((current) => !current),
+          },
+          React.createElement('span', null, currentBrandLabel),
+          React.createElement(Icon, { name: 'down', className: 'qpu-icon-small' })),
+          brandMenuOpen
+            ? React.createElement('div', { id: 'qpu-brand-menu', className: 'qpu-brand-menu' },
+              React.createElement('div', { className: 'qpu-brand-list' },
+                brandOptions.map((entry) => {
+                  const count = entry.prefix === ''
+                    ? models.length
+                    : models.filter((model) => brandPrefixOf(model.id, brandRules) === entry.prefix).length;
+                  return React.createElement('div', { key: entry.prefix === '' ? '*' : entry.prefix, className: 'qpu-brand-entry' },
+                    React.createElement('button', {
+                      type: 'button',
+                      className: 'qpu-brand-link',
+                      'aria-pressed': currentBrand === entry.prefix,
+                      title: entry.label,
+                      onClick: () => {
+                        setCurrentBrand(entry.prefix);
+                        setBrandMenuOpen(false);
+                        brandFilterRef.current?.focus();
+                      },
+                    },
+                    React.createElement(Icon, { name: 'tick' }),
+                    React.createElement('span', null, entry.label),
+                    React.createElement('small', null, String(count))),
+                    brandRules.some((rule) => rule.prefix === entry.prefix)
+                      ? React.createElement('button', {
+                        type: 'button',
+                        className: 'qpu-mini-edit',
+                        title: translate('brandEditTitle'),
+                        'aria-label': `${translate('brandEditTitle')}: ${entry.label}`,
+                        onClick: () => openBrandDialog(brandRules.find((rule) => rule.prefix === entry.prefix)),
+                      }, React.createElement(Icon, { name: 'pencil' }))
+                      : null);
+                })),
+              React.createElement('button', {
+                type: 'button', className: 'qpu-add-brand', onClick: () => openBrandDialog(null),
+              },
+              React.createElement(Icon, { name: 'plus', className: 'qpu-icon-small' }),
+              translate('brandAdd')))
+            : null),
         React.createElement('label', { className: 'qpu-search' },
           React.createElement(Icon, { name: 'search', className: 'qpu-icon-small' }),
           React.createElement('input', {
@@ -784,7 +1782,11 @@ function ModelPicker() {
               role: 'switch',
               checked: onlySelected,
               disabled: frozen,
-              onChange: (event) => setOnlySelected(event.target.checked),
+              onChange: (event) => {
+                const next = event.target.checked;
+                setOnlySelected(next);
+                if (next) setFreshOnly(false);
+              },
             }),
             React.createElement('span', { className: 'qpu-switch-knob', 'aria-hidden': 'true' })),
           React.createElement('span', null, translate('onlySelected'))))
@@ -794,52 +1796,65 @@ function ModelPicker() {
     return React.createElement('div', { className: 'qpu-picker' }, header);
   }
 
-  const rows = visible.map((model) => {
-    const check = checks[model.id] ?? { status: 'idle' };
-    const isChecked = checked.includes(model.id);
-    const version = model.badge === undefined ? '' : badgeText(model.badge);
-    let reviewClass = '';
-    let reviewText;
-    let reviewTitle;
-    if (check.status === 'error') {
-      reviewClass = ' is-error';
-      reviewText = translate('review.error');
-      reviewTitle = check.detail;
-    } else if (model.reviewBadge === undefined) {
-      reviewText = translate('review.pending');
-    } else {
-      reviewClass = model.reviewBadge.tone === 'success' ? ' is-ok' : '';
-      reviewText = badgeText(model.reviewBadge);
-      reviewTitle = check.detail ?? reviewText;
-    }
+  const rows = visibleModels.map((model, index) => {
+    const draft = drafts[model.id] ?? { picked: false, overrides: {} };
+    const saved = committed[model.id] ?? { picked: false, overrides: {} };
+    const value = resolvedNames[model.id];
+    const isNew = !known.has(model.id);
+    const dirty = draft.picked !== saved.picked || !sameOverrides(draft.overrides, saved.overrides);
+    const review = reviewFor(model, endpointId, reviewResults, false, busy);
+    const checkId = `qpu-model-pick-${index}`;
     return React.createElement('div', {
       key: model.id,
-      className: `qpu-model${isChecked ? ' is-checked' : ''}`,
+      className: `qpu-model${draft.picked ? ' is-checked' : ''}${dirty ? ' is-dirty' : ''}`,
+      'data-id': model.id,
     },
-    React.createElement('label', { className: 'qpu-model-main' },
+    React.createElement('div', { className: 'qpu-row-main' },
       React.createElement('span', { className: 'qpu-check' },
         React.createElement('input', {
+          id: checkId,
           type: 'checkbox',
-          checked: isChecked,
+          checked: draft.picked,
           disabled: frozen,
-          'aria-label': [model.name ?? model.id, version].filter(Boolean).join(' '),
-          onChange: (event) => toggle(model.id, event.target.checked),
+          'aria-label': [value.name || model.id, value.version].filter(Boolean).join(' '),
+          onChange: (event) => toggleModel(model.id, event.target.checked),
         }),
         React.createElement('span', { className: 'qpu-check-mark', 'aria-hidden': 'true' },
           React.createElement(Icon, { name: 'tick' }))),
       React.createElement('span', { className: 'qpu-identity' },
-        React.createElement('span', { className: 'qpu-model-name', title: model.id },
-          model.name ?? model.id,
-          version === '' ? null : React.createElement('span', { className: 'qpu-version' }, version)),
-        React.createElement('span', { className: 'qpu-model-id', title: model.id }, model.id))),
-    React.createElement('span', { className: 'qpu-review' + reviewClass, title: reviewTitle }, reviewText),
+        React.createElement('span', { className: 'qpu-model-name' },
+          React.createElement('label', {
+            className: `qpu-name-part${value.name === '' ? ' is-unset' : ''}`,
+            htmlFor: checkId,
+            title: value.name === '' ? model.id : value.name,
+          }, value.name === '' ? translate('pendingName') : value.name),
+          value.version === ''
+            ? null
+            : React.createElement('span', { className: 'qpu-version', title: value.version }, value.version),
+          isNew ? React.createElement('span', { className: 'qpu-new-label' }, translate('newLabel')) : null,
+          React.createElement('button', {
+            type: 'button',
+            className: `qpu-edit-name${isNew ? ' is-new' : ''}`,
+            title: translate('editTitle'),
+            'aria-label': `${translate('editTitle')}: ${model.id}`,
+            disabled: frozen,
+            onClick: () => setEditingId(model.id),
+          },
+          React.createElement(Icon, { name: 'pencil' }),
+          isNew ? React.createElement('span', null, translate('nameButton')) : null)),
+        React.createElement('code', { className: 'qpu-model-id', title: model.id }, model.id))),
+    React.createElement('span', {
+      className: 'qpu-review' + reviewClass(review.type),
+      role: 'status',
+      title: review.detail,
+    }, review.text),
     React.createElement('button', {
       type: 'button',
       className: 'qpu-test',
-      title: check.detail ?? translate('check'),
-      disabled: frozen || check.status === 'running',
-      onClick: () => void testOne(model),
-    }, check.status === 'running' ? translate('checking') : translate('check')));
+      title: review.detail ?? review.action,
+      disabled: frozen || review.disabled,
+      onClick: () => void runProbe(model),
+    }, review.action));
   });
 
   const body = React.createElement('div', { id: 'qpu-model-body' },
@@ -847,22 +1862,21 @@ function ModelPicker() {
       className: 'qpu-scroll', role: 'region', 'aria-label': translate('title'), tabIndex: 0,
     },
     React.createElement('div', { className: 'qpu-model-grid' },
-      visible.length === 0
-        ? React.createElement('p', { className: 'qpu-model-empty' },
-          onlySelected && picked === 0 ? translate('emptyOnlySelected') : translate('emptyFilter'))
+      visibleModels.length === 0
+        ? React.createElement('p', { className: 'qpu-model-empty' }, emptyText)
         : rows)),
     React.createElement('div', { className: 'qpu-row qpu-footer' },
       React.createElement('div', { className: 'qpu-actions' },
         React.createElement('button', {
           type: 'button', className: 'qpu-control',
-          disabled: frozen || !matchedUnpicked,
-          onClick: selectMatched,
-        }, queryActive ? translate('selectAllMatched') : translate('selectAll')),
+          disabled: frozen || !hasUnpicked,
+          onClick: () => selectMatched(true),
+        }, filtered ? translate('selectAllMatched') : translate('selectAll')),
         React.createElement('button', {
           type: 'button', className: 'qpu-control',
-          disabled: frozen || !matchedPicked,
-          onClick: clearMatched,
-        }, queryActive ? translate('clearAllMatched') : translate('clearAll')),
+          disabled: frozen || !hasPicked,
+          onClick: () => selectMatched(false),
+        }, filtered ? translate('clearAllMatched') : translate('clearAll')),
         React.createElement('span', { className: 'qpu-vr', 'aria-hidden': 'true' }),
         React.createElement('button', {
           type: 'button', className: 'qpu-control', disabled: frozen,
@@ -872,32 +1886,89 @@ function ModelPicker() {
         React.createElement('span', null, busy === 'refresh' ? translate('refreshBusy') : translate('refresh'))),
         React.createElement('button', {
           type: 'button', className: 'qpu-control',
-          disabled: frozen || picked === 0,
+          disabled: frozen || selected === 0,
           onClick: () => void testPicked(),
         },
         React.createElement(Icon, { name: 'pulse' }),
         React.createElement('span', null, busy === 'test' ? `${translate('testingPrefix')}…` : translate('testPicked')))),
-      React.createElement('div', { className: 'qpu-footer-end' },
-        note === undefined ? null : React.createElement('span', { className: 'qpu-picker-note', role: 'status' }, note),
+      React.createElement('div', { className: 'qpu-save-group' },
+        changed === 0
+          ? null
+          : React.createElement('span', { className: 'qpu-changed', role: 'status' },
+            fill(translate('changed'), { count: changed })),
+        React.createElement('button', {
+          type: 'button', className: 'qpu-control', disabled: frozen,
+          onClick: () => setSavedOpen(true),
+        },
+        React.createElement(Icon, { name: 'eye' }),
+        React.createElement('span', null, translate('previewButton'))),
         React.createElement('button', {
           type: 'button', className: 'qpu-action qpu-primary',
-          disabled: frozen || picked === 0,
-          onClick: () => void save(),
+          disabled: frozen || selected === 0,
+          onClick: () => void saveModels(),
         }, busy === 'save' ? translate('saving') : translate('save')))));
 
-  return React.createElement('div', { className: 'qpu-picker' }, header, body);
+  return React.createElement('div', { className: 'qpu-picker' },
+    header,
+    body,
+    note === undefined
+      ? null
+      : React.createElement('div', { className: 'qpu-tip', role: 'status' }, note),
+    editingModel === undefined
+      ? null
+      : React.createElement(NamingDialog, {
+        key: editingModel.id,
+        model: editingModel,
+        draft: drafts[editingModel.id] ?? { picked: false, overrides: {} },
+        brandRules,
+        isNew: !known.has(editingModel.id),
+        resolvedNames,
+        review: reviewFor(editingModel, endpointId, reviewResults, true, busy),
+        remainingPercent,
+        onProbe: () => { void runProbe(editingModel); },
+        onApply: (result) => {
+          const previous = committedRef.current[editingModel.id] ?? { picked: false, overrides: {} };
+          setDrafts((current) => ({
+            ...current,
+            [editingModel.id]: { picked: result.picked, overrides: { ...result.overrides } },
+          }));
+          const dirty = result.picked !== previous.picked || !sameOverrides(result.overrides, previous.overrides);
+          setEditingId(null);
+          if (dirty) showNote(translate('applyNote'));
+        },
+        onClose: () => setEditingId(null),
+      }),
+    brandDialog === null
+      ? null
+      : React.createElement(BrandRuleDialog, {
+        key: brandDialog.rule?.prefix ?? 'new',
+        rule: brandDialog.rule,
+        brandRules,
+        models,
+        onSave: saveBrandRule,
+        onDelete: deleteBrandRule,
+        onClose: () => setBrandDialog(null),
+      }),
+    savedOpen
+      ? React.createElement(SavedDialog, {
+        saved: savedModels,
+        unsaved: changed > 0,
+        remainingPercent,
+        onClose: () => setSavedOpen(false),
+      })
+      : null);
 }
 
 /** Endpoint and model settings shared by the sidebar tab and DSH Settings → Models. */
-export function ProviderSettings() {
+export function ProviderSettings({ scopeKey = '', remainingPercent = null } = {}) {
   const [remote, setRemote] = React.useState(null);
   const [draft, setDraft] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [status, setStatus] = React.useState({ kind: 'idle', text: '' });
   const [loadError, setLoadError] = React.useState('');
-  const [epoch, setEpoch] = React.useState(0);
   const [tests, setTests] = React.useState({});
   const alive = React.useRef(true);
+  const savedEndpointRef = React.useRef(null);
 
   React.useEffect(() => {
     alive.current = true;
@@ -908,8 +1979,12 @@ export function ProviderSettings() {
     try {
       const body = await getJson('/qwenplan-usage/provider/settings');
       if (!alive.current) return;
+      const incoming = body.endpoint ?? '';
       setRemote(body);
-      setDraft(body.endpoint ?? '');
+      if (savedEndpointRef.current === null || savedEndpointRef.current !== incoming) {
+        setDraft(incoming);
+      }
+      savedEndpointRef.current = incoming;
       setLoadError('');
     } catch (failure) {
       if (!alive.current) return;
@@ -922,7 +1997,6 @@ export function ProviderSettings() {
   }, [loadSettings]);
 
   useSettingsSync(() => {
-    setEpoch((value) => value + 1);
     void loadSettings();
   });
 
@@ -940,7 +2014,6 @@ export function ProviderSettings() {
       }], await readRevision());
       if (!alive.current) return;
       setStatus({ kind: 'ok', text: translate('savedEndpoint') });
-      setEpoch((value) => value + 1);
       await loadSettings();
     } catch (failure) {
       if (alive.current) setStatus({ kind: 'error', text: `${translate('failed')}: ${String(failure?.message ?? failure)}` });
@@ -1020,7 +2093,11 @@ export function ProviderSettings() {
           })))),
     React.createElement('section', { className: 'qpu-card qpu-models' },
       React.createElement(ModelPicker, {
-        key: `${remote?.endpoint ?? 'none'}:${remote?.configured === true ? 1 : 0}:${epoch}`,
+        key: `${remote?.endpoint ?? 'none'}:${remote?.baseURL ?? 'none'}:${remote?.configured === true ? 1 : 0}:${scopeKey}`,
+        endpointId: remote?.endpoint ?? null,
+        baseURL: remote?.baseURL ?? '',
+        scopeKey,
+        remainingPercent,
       })));
 }
 

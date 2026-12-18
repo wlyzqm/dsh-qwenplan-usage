@@ -132,6 +132,32 @@ describe('plugin routes', () => {
     assert.equal(result.body.ok, true);
   });
 
+  it('returns model naming config and rejects a probe for a changed endpoint', async () => {
+    const named = {
+      ...llm,
+      profiles: () => new Map([['qwenai-cloud-cn', {
+        visibleModels: ['a'],
+        tokenPlanEndpoint: 'official',
+        endpointManaged: true,
+        modelNames: { a: { displayName: 'Model A' } },
+        brandRules: [{ prefix: 'nova', label: 'Nova AI', style: 'space' }],
+      }]]),
+    };
+    const { handlers } = setup(named);
+    const models = await invoke(handlers.get('/qwenplan-usage/provider/models'));
+    assert.deepEqual(models.body.modelNames, { a: { displayName: 'Model A' } });
+    assert.deepEqual(models.body.brandRules, [{ prefix: 'nova', label: 'Nova AI', style: 'space' }]);
+    const settings = await invoke(handlers.get('/qwenplan-usage/provider/settings'));
+    assert.deepEqual(settings.body.modelNames, { a: { displayName: 'Model A' } });
+    assert.deepEqual(settings.body.brandRules, [{ prefix: 'nova', label: 'Nova AI', style: 'space' }]);
+    const mismatch = await invoke(handlers.get('/qwenplan-usage/provider/review-check'), {
+      method: 'POST',
+      body: { model: 'a', endpoint: 'bailian-cn' },
+    });
+    assert.equal(mismatch.status, 409);
+    assert.equal(mismatch.body.error.code, 'endpoint_changed');
+  });
+
   it('rejects a probe without a model', async () => {
     const { handlers } = setup(llm);
     const result = await invoke(handlers.get('/qwenplan-usage/provider/review-check'), { method: 'POST', body: {} });

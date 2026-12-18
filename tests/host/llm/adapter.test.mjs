@@ -202,6 +202,37 @@ describe('QwenAiCloudAdapter', () => {
     assert.equal(base.badge, undefined);
   });
 
+  it('applies saved display names, versions, and brand rules to the selector', async () => {
+    const profile = resolveProfiles({
+      route: {
+        baseURL,
+        apiKeyEnv: 'TEST_KEY',
+        modelNames: {
+          'qwen3.8-max': { displayName: '常用模型', displayVersion: '' },
+          'deepseek-v4.1-flash-1214': { displayVersion: '0731' },
+        },
+        brandRules: [{ prefix: 'nova', label: 'Nova AI', style: 'space' }],
+      },
+    }).get('route');
+    const adapter = createAdapter({
+      profiles: () => new Map([['route', profile]]),
+      resolveCredential: async () => ({ apiKey: 'sk-sp-test', baseURL, ref: 'TEST_KEY' }),
+      resolveAttachments: () => undefined,
+      requestFetch: globalThis.fetch,
+      catalog: { list: async () => [{ id: 'qwen3.8-max' }] },
+      modelsDev: { load: async () => new Map() },
+    });
+    const renamed = await adapter.resolveModel('route', 'qwen3.8-max');
+    assert.equal(renamed.name, '常用模型');
+    assert.equal(renamed.badge, undefined);
+    const rev = await adapter.resolveModel('route', 'deepseek-v4.1-flash-1214');
+    assert.equal(rev.name, 'DeepSeek-V4.1-Flash');
+    assert.deepEqual(rev.badge, { text: { en: '0731', zh: '0731' }, tone: 'info' });
+    const nova = await adapter.resolveModel('route', 'nova-5.6-flash-0731');
+    assert.equal(nova.name, 'Nova AI 5.6 Flash');
+    assert.deepEqual(nova.badge, { text: { en: '0731', zh: '0731' }, tone: 'info' });
+  });
+
   it('declares GLM-5.4\'s display name and reasoning ladder', async () => {
     const resolved = await adapterFor().resolveModel('route', 'glm-5.4');
     assert.equal(resolved.name, 'GLM-5.4');

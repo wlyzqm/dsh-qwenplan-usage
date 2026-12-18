@@ -86,7 +86,7 @@
   },
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
-    "test": "node --test tests/host/*.test.mjs tests/host/llm/*.test.mjs tests/client/*.test.mjs",
+    "test": "node --test tests/host/*.test.mjs tests/host/llm/*.test.mjs tests/client/*.test.mjs tests/shared/*.test.mjs",
     "check": "node --check lib/index.js && node --check lib/client.js"
   }
 }

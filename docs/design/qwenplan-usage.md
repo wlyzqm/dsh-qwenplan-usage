@@ -216,7 +216,8 @@ fetchedAt
 - Sidebar icon: the Qwen mark; the brand color marks the active panel.
 - Top bar: brand, Usage/Settings segmented tabs, connection status, refresh, and disconnect/connect. The page follows Harness light/dark (`body[data-ds-dark-theme]`) with the plugin palette; the preview theme toggle is not reproduced.
 - Usage page: plan card (plan name/spec badge, period, remaining days, renewal), a stadium usage gauge drawn from the raw `ratio` with a rounded display percent, used/remaining/total credits (missing values render `—`, never zero), reset/expiry text, booster list, and the quota/authorization note. Disconnected, loading, authorizing, no-subscription, upstream-error, expired-authorization, and missing-window states each have their own notice.
-- Settings page: endpoint radio rows with a breakable full URL and latency test; endpoint save and model save are separate actions. The model grid shows selected/total count, search by name/ID/version, a selected-only switch, stable row positions while toggling, selected-first ordering after save, dot-plus-text review states (ready / unverified / pending / request failed), single and batch checks, refresh, select/clear (scope named while searching), and disabled states while busy.
+- Settings page: endpoint radio rows with a breakable full URL and latency test; endpoint save and model save are separate actions. The model grid shows selected/total count, search over raw id/recommended name/manual name/version, brand and newly-discovered filters, a selected-only switch, stable row positions while toggling, newly-discovered and selected-first ordering, dot-plus-text review states (pending / checking / ready / unverified / failed, with retry), single and batch checks, refresh, select/clear (scope named while filtering), a read-only saved-selector preview, and disabled states while busy.
+- Model naming: a naming dialog shows the read-only raw id plus display-name and version fields recommended from the id, supports per-field manual overrides, clearing the version to hide the tag, restoring recommendations, and a live chat-bubble preview. Overrides are stored per raw id as only the fields differing from the recommendation (`displayVersion: ""` hides the tag). The host adapter resolves the same shared naming helper so the chat selector updates after save. Local brand rules (prefix/label/separator) only affect naming recommendations and filtering; they never add models, change selections, or call the endpoint. Discovery compares raw ids per account/plan/endpoint scope, marks new ids (unchecked by default), and keeps the current list, drafts, and last successful snapshot when refresh fails; cancel and save failures also leave the committed configuration untouched.
 - When `autoRenew === false`, label `endTime` as an **expiry**, not a reset.
 - Team edition: when `seatTiers` is non-empty, append a seat list to the expanded panel; with no subscription today, personal accounts see no team UI at all.
 
@@ -344,6 +345,7 @@ dsh-qwenplan-usage/
   src/client/usage.js     # sidebar page, composer ring, settings tab
   src/client/provider.js  # endpoint rows/latency test, model picker, key card, composer styling
   src/client/icons.js     # shared stroke icon set
+  lib/shared/qwen-model-names.js # id-based naming recommendations and override helpers
   lib/client.js           # esbuild artifact (committed; profiles load it directly)
   scripts/build-client.mjs
   locale/{zh,en}.json

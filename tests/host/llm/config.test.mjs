@@ -81,6 +81,47 @@ describe('resolveProfiles', () => {
     assert.equal(model.replayField, 'reasoning_content');
   });
 
+  it('resolves per-model display overrides and local brand rules', () => {
+    const profile = resolveProfiles({
+      route: {
+        modelNames: {
+          'deepseek-v4.1-flash-1214': { displayName: '常用模型', displayVersion: '' },
+          'qwen3.8-max': { displayVersion: '0902' },
+        },
+        brandRules: [{ prefix: ' Nova- ', label: ' Nova AI ', style: 'space' }],
+      },
+    }).get('route');
+    assert.deepEqual(profile.modelNames['deepseek-v4.1-flash-1214'], { displayName: '常用模型', displayVersion: '' });
+    assert.deepEqual(profile.modelNames['qwen3.8-max'], { displayVersion: '0902' });
+    assert.deepEqual(profile.brandRules, [{ prefix: 'nova', label: 'Nova AI', style: 'space' }]);
+  });
+
+  it('rejects conflicting or malformed brand rules', () => {
+    assert.throws(
+      () => resolveProfiles({ route: { brandRules: [{ prefix: 'qwen', label: 'Q', style: 'space' }] } }),
+      /conflicts with a built-in rule/,
+    );
+    assert.throws(
+      () => resolveProfiles({ route: { brandRules: [{ prefix: 'auto', label: 'Auto', style: 'space' }] } }),
+      /conflicts with a built-in rule/,
+    );
+    assert.throws(
+      () => resolveProfiles({ route: { brandRules: [{ prefix: 'bad prefix', label: 'Bad', style: 'space' }] } }),
+      /is invalid/,
+    );
+    assert.throws(
+      () => resolveProfiles({
+        route: {
+          brandRules: [
+            { prefix: 'nova', label: 'Nova', style: 'space' },
+            { prefix: 'NOVA', label: 'Nova 2', style: 'dash' },
+          ],
+        },
+      }),
+      /duplicate brand rule/,
+    );
+  });
+
   it('rejects a relative base URL', () => {
     assert.throws(
       () => resolveProfiles({ route: { baseURL: 'token-plan.example.com' } }),

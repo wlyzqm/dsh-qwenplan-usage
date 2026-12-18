@@ -59,12 +59,15 @@ Or install it with `plugin_manager` (`install_bundle target=github:yangecool/dsh
   `token-plan.cn-beijing.maas.aliyuncs.com` (both use the same
   `QWENCLOUD_TOKEN_PLAN_API_KEY`; quota authorization is unchanged), each with
   a latency test that reports latency or failures. Pick the models visible in
-  the chat selector with search by name/ID/version and a selected-only filter,
-  refresh the list, and run per-model or batch Auto review checks. The model
-  rows show the model id, snapshot tag, and review status so dated DeepSeek
-  snapshots remain distinguishable. The DSH **Settings → Models** provider
-  card holds the Qwen API key and stays in sync with the sidebar settings.
-  The usage and settings pages follow the Harness light/dark theme.
+  the chat selector with search by name/ID/version and a selected-only filter;
+  a model naming dialog edits display names and version tags (recommended from
+  the raw id, with per-field manual overrides and a chat-bubble preview);
+  brand rules filter the list and add local naming recommendations; newly
+  discovered model ids are marked and can be filtered; the saved-selector
+  preview is read-only. Refresh the list and run per-model or batch Auto review
+  checks. The DSH **Settings → Models** provider card holds the Qwen API key
+  and stays in sync with the sidebar settings. The usage and settings pages
+  follow the Harness light/dark theme.
 - **Subscription web search**: one side request to the plan's Responses
   endpoint with the server-side `web_search` tool; it stays out of the main
   chat request and steps aside inside sessions on another provider route.
@@ -141,6 +144,14 @@ not overridden by the sidebar:
             baseURL: https://mirror.example/compatible-mode/v1
         visibleModels:
           - qwen3.8-flash
+        modelNames: # optional per-id display overrides (missing fields use the recommendation)
+          deepseek-v4.1-flash-1214:
+            displayName: DeepSeek-V4.1-Flash
+            displayVersion: "1214" # "" explicitly hides the version tag
+        brandRules: # optional local naming rules; never add models
+          - prefix: nova
+            label: Nova AI
+            style: space # or dash
         # baseURL / credentialSources / models / timeoutMs / headers: advanced overrides
     webSearch:
       enabled: true
@@ -170,8 +181,11 @@ Layout:
   subscription web search
 - `src/client/index.js`: client module-loader entry
 - `src/client/usage.js`: sidebar panel, usage page, composer ring, settings tab
-- `src/client/provider.js`: endpoint rows, latency test, model picker,
-  Settings → Models key card, and composer styling
+- `src/client/provider.js`: endpoint rows, latency test, model picker with
+  naming/brand rules and saved preview, Settings → Models key card, and
+  composer styling
+- `lib/shared/qwen-model-names.js`: shared id-based naming recommendations and
+  override/diff helpers used by both the host adapter and the client UI
 - `src/client/icons.js`: shared stroke icons
 - `tests/host/`, `tests/client/`: host and client unit tests
 - `scripts/build-client.mjs`, `scripts/test-upstream.mjs`: client build and
@@ -230,10 +244,11 @@ dsh plugin add dsh-qwenplan-usage
 - **侧栏设置**：以横向单选行展示官方域名 `token-plan.maas.qianwenaiapi.com` 与北京
   `token-plan.cn-beijing.maas.aliyuncs.com`（共用同一个 `QWENCLOUD_TOKEN_PLAN_API_KEY`，
   额度与设备授权不变）；每行有测速，反馈延时或失败原因。勾选对话选择器可见的模型，
-  支持按名称/ID/版本搜索和仅看已选，刷新列表，并逐模型或批量检测 Auto review。
-  模型行会显示模型 ID、快照版本号与审查状态，便于区分 DeepSeek 的多个日期快照。
-  DSH **设置 → 模型** 的供应商卡片存放 Qwen API 密钥，并与侧栏设置保持同步；
-  用量页与设置页跟随 Harness 的浅色/深色主题。
+  支持按名称/ID/版本搜索和仅看已选；命名弹窗可编辑显示名与版本号（按原始 ID 推荐，
+  逐字段人工覆盖，并实时预览对话胶囊）；品牌规则可筛选列表并新增本地命名规则；
+  新发现的模型 ID 会标记并可单独筛选；对话预览只读已保存选项。刷新列表，并逐模型或
+  批量检测 Auto review。DSH **设置 → 模型** 的供应商卡片存放 Qwen API 密钥，并与
+  侧栏设置保持同步；用量页与设置页跟随 Harness 的浅色/深色主题。
 - **订阅联网搜索**：通过套餐 Responses 端点的一次侧请求使用服务端 `web_search` 工具，
   不进入主对话请求；在其他供应商路由的会话中自动让位。
 
@@ -303,6 +318,14 @@ device flow      https://t.qianwenai.com/cli/device/{code,token}
             baseURL: https://mirror.example/compatible-mode/v1
         visibleModels:
           - qwen3.8-flash
+        modelNames: # 可选：按原始 ID 的显示覆盖（缺失字段用推荐值）
+          deepseek-v4.1-flash-1214:
+            displayName: DeepSeek-V4.1-Flash
+            displayVersion: "1214" # 显式空串表示隐藏版本标签
+        brandRules: # 可选：本地命名规则，不会添加模型
+          - prefix: nova
+            label: Nova AI
+            style: space # 或 dash
         # baseURL / credentialSources / models / timeoutMs / headers: 高级覆盖
     webSearch:
       enabled: true
@@ -330,7 +353,8 @@ npm run check         # 对宿主与客户端产物运行 node --check
 - `lib/host/persist.js`、`websearch.js`：Auto review 结果持久化与订阅联网搜索
 - `src/client/index.js`：客户端模块加载入口
 - `src/client/usage.js`：侧边栏面板、用量页、额度环与设置标签页
-- `src/client/provider.js`：端点行、测速、模型选择器、设置→模型密钥卡片与输入框样式
+- `src/client/provider.js`：端点行、测速、带命名/品牌规则与已保存预览的模型选择器、设置→模型密钥卡片与输入框样式
+- `lib/shared/qwen-model-names.js`：宿主适配器与客户端界面共用的 ID 命名推荐与覆盖 diff 纯函数
 - `src/client/icons.js`：共用描边图标集
 - `tests/host/`、`tests/client/`：宿主与客户端单元测试
 - `scripts/build-client.mjs`、`scripts/test-upstream.mjs`：客户端构建与本地假网关
