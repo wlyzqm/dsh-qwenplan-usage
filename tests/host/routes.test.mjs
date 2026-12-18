@@ -87,6 +87,8 @@ describe('plugin routes', () => {
     assert.equal(status, 200);
     assert.equal(body.endpoint, 'official');
     assert.equal(body.endpointManaged, true);
+    assert.equal(body.endpointExplicit, false);
+    assert.equal(body.apiKeyEnv, 'PRIVATE_TEST_REF');
     assert.equal(body.configured, true);
     assert.deepEqual(body.options.map(({ id, baseURL }) => [id, baseURL]), [
       ['official', 'https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1'],

@@ -44,6 +44,20 @@ const DICT = {
     endpointInvalidURL: '请输入 http:// 或 https:// 开头的端点地址',
     endpointSave: '保存端点',
     endpointLoading: '读取端点设置中…',
+    'key.title': 'API 密钥',
+    'key.description': '填写千问 Token Plan 的 sk-sp- 密钥；保存在 DSH 凭证库中，用于模型请求。',
+    'key.label': 'Token Plan API Key',
+    'key.placeholder': 'sk-sp-…',
+    'key.configured': '已配置',
+    'key.missing': '未配置',
+    'key.loading': '读取中…',
+    'key.save': '保存密钥',
+    'key.saving': '保存中…',
+    'key.saved': '密钥已保存',
+    'key.failed': '保存密钥失败',
+    'key.empty': '请输入 API 密钥',
+    'key.unavailable': '当前宿主不支持凭证读写',
+    'key.hint': '端点与模型选择请在侧边栏「千问 Token Plan → 设置」中修改。',
     unconfigured: '尚未配置供应商。请先保存一个模型端点。',
     title: '对话里可选的模型',
     summaryPrefix: '已选',
@@ -105,6 +119,20 @@ const DICT = {
     endpointInvalidURL: 'Enter an endpoint URL starting with http:// or https://',
     endpointSave: 'Save endpoint',
     endpointLoading: 'Reading endpoint settings…',
+    'key.title': 'API key',
+    'key.description': 'Enter the Qwen Token Plan sk-sp- key; it is stored in the DSH credential store for model requests.',
+    'key.label': 'Token Plan API key',
+    'key.placeholder': 'sk-sp-…',
+    'key.configured': 'Configured',
+    'key.missing': 'Not configured',
+    'key.loading': 'Reading…',
+    'key.save': 'Save key',
+    'key.saving': 'Saving…',
+    'key.saved': 'Key saved',
+    'key.failed': 'Could not save key',
+    'key.empty': 'Enter an API key',
+    'key.unavailable': 'Credentials are unavailable on this host',
+    'key.hint': 'Endpoint and model selection live in the sidebar under Qwen Token Plan → Settings.',
     unconfigured: 'The provider is not configured. Save a model endpoint first.',
     title: 'Models offered in chat',
     summaryPrefix: 'picked',
@@ -1013,6 +1041,121 @@ export function ProviderSettings() {
       React.createElement(ModelPicker, {
         key: `${remote?.endpoint ?? 'none'}:${remote?.configured === true ? 1 : 0}:${epoch}`,
       })));
+}
+
+/** Minimal API-key card shown in DSH Settings → Models provider card. */
+export function ProviderKeyCard() {
+  const [ref, setRef] = React.useState('QWENCLOUD_TOKEN_PLAN_API_KEY');
+  const [configured, setConfigured] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [draft, setDraft] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [status, setStatus] = React.useState({ kind: 'idle', text: '' });
+  const alive = React.useRef(true);
+
+  React.useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  const refresh = React.useCallback(async () => {
+    let resolvedRef = 'QWENCLOUD_TOKEN_PLAN_API_KEY';
+    try {
+      const body = await getJson('/qwenplan-usage/provider/settings');
+      if (typeof body.apiKeyEnv === 'string' && body.apiKeyEnv !== '') resolvedRef = body.apiKeyEnv;
+    } catch {
+      // Keep the default reference.
+    }
+    if (!alive.current) return;
+    setRef(resolvedRef);
+    try {
+      const remote = ctxRef && ctxRef.remote;
+      const response = remote && remote.credentials && typeof remote.credentials.describe === 'function'
+        ? await remote.credentials.describe([resolvedRef])
+        : null;
+      if (!alive.current) return;
+      const info = response && response.ok === true ? response.value?.[resolvedRef] : undefined;
+      setConfigured(info?.configured === true);
+    } catch {
+      if (alive.current) setConfigured(false);
+    } finally {
+      if (alive.current) setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const save = async () => {
+    const value = draft.trim();
+    if (value === '') {
+      setStatus({ kind: 'error', text: translate('key.empty') });
+      return;
+    }
+    const remote = ctxRef && ctxRef.remote;
+    if (!remote || !remote.credentials || typeof remote.credentials.set !== 'function') {
+      setStatus({ kind: 'error', text: translate('key.unavailable') });
+      return;
+    }
+    setBusy(true);
+    setStatus({ kind: 'idle', text: '' });
+    try {
+      const response = await remote.credentials.set(ref, value);
+      if (!response || response.ok !== true) {
+        throw new Error(response?.error?.message ?? translate('key.failed'));
+      }
+      if (!alive.current) return;
+      setDraft('');
+      setConfigured(true);
+      setStatus({ kind: 'ok', text: translate('key.saved') });
+    } catch (failure) {
+      if (alive.current) {
+        setStatus({ kind: 'error', text: `${translate('key.failed')}: ${String(failure?.message ?? failure)}` });
+      }
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  };
+
+  const statusClass = status.kind === 'error' ? ' is-error' : status.kind === 'ok' ? ' is-ok' : '';
+  return React.createElement('div', { className: 'qpu-key-card' },
+    React.createElement('div', { className: 'qpu-card-head' },
+      React.createElement('div', { className: 'qpu-card-heading' },
+        React.createElement('h2', { className: 'qpu-card-title' }, translate('key.title')),
+        React.createElement('p', { className: 'qpu-notice' }, translate('key.description'))),
+      React.createElement('span', {
+        className: `qpu-key-status${loading ? '' : configured ? ' is-ok' : ' is-missing'}`,
+        role: 'status',
+      },
+      React.createElement('span', { className: 'qpu-key-dot', 'aria-hidden': 'true' }),
+      loading ? translate('key.loading') : configured ? translate('key.configured') : translate('key.missing'))),
+    React.createElement('label', { className: 'qpu-field-row' },
+      React.createElement('span', { className: 'qpu-field-label' }, translate('key.label')),
+      React.createElement('input', {
+        type: 'password',
+        className: 'qpu-input',
+        value: draft,
+        autoComplete: 'off',
+        spellCheck: false,
+        placeholder: translate('key.placeholder'),
+        onChange: (event) => { setDraft(event.target.value); setStatus({ kind: 'idle', text: '' }); },
+        onKeyDown: (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            void save();
+          }
+        },
+      })),
+    React.createElement('div', { className: 'qpu-actions' },
+      React.createElement('button', {
+        type: 'button', className: 'qpu-button', disabled: busy || draft.trim() === '',
+        onClick: () => void save(),
+      }, busy ? translate('key.saving') : translate('key.save')),
+      status.text === ''
+        ? null
+        : React.createElement('span', { className: `qpu-inline-status${statusClass}`, role: 'status' }, status.text)),
+    React.createElement('p', { className: 'qpu-notice qpu-key-hint' }, translate('key.hint')));
 }
 
 export function attachProviderUi(ctx, react) {

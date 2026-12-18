@@ -249,6 +249,13 @@ export function createUsageModule({ react, reactDom, attachProviderUi, ProviderS
 .qpu-picker-state-title.is-error{color:var(--dsw-alias-state-error-primary)}
 .qpu-picker-state-detail{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .qpu-picker-spinner{width:14px;height:14px;border:2px solid var(--dsw-alias-border-l2);border-top-color:var(--dsw-alias-brand-primary);border-radius:50%;animation:qpu-spin .8s linear infinite}
+.qpu-key-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1)}
+.qpu-key-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);white-space:nowrap}
+.qpu-key-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--dsw-alias-border-l2)}
+.qpu-key-status.is-ok{color:var(--dsw-alias-state-success-primary,#15803d)}
+.qpu-key-status.is-missing{color:var(--dsw-alias-state-warning-primary,#c2410c)}
+.qpu-key-status.is-ok .qpu-key-dot,.qpu-key-status.is-missing .qpu-key-dot{background:currentColor}
+.qpu-key-hint{margin-top:-2px;font-size:12px}
 .qpu-ring-root{display:inline-flex;align-items:center;gap:0}
 .qpu-ring-button{display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:none;border-radius:999px;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 .qpu-ring-button:hover{background:none}
@@ -1055,7 +1062,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 				name: "settings.models.provider-card",
 				key: NS,
 				locale: "dsh-qwenplan-provider"
-			}, ProviderSettings));
+			}, ProviderKeyCard));
 		} else {
 			ctx.effect(() => ctx.slots.register({
 				name: "sidebar.panellist",
@@ -1072,7 +1079,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 	}
 
   return {
-    inject: ["slots", "locale", "layout", "remote", "remote.settings"],
+    inject: ["slots", "locale", "layout", "remote", "remote.settings", "remote.credentials"],
     apply,
   };
 }
