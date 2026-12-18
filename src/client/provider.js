@@ -128,11 +128,11 @@ const SELECTOR_CSS = `
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 4px;
   box-sizing: border-box;
   height: 30px;
   min-width: 0;
-  max-width: 100%;
+  max-width: min(360px, 100%);
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -150,8 +150,7 @@ const SELECTOR_CSS = `
   background: transparent;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type {
-  display: inline-flex;
-  align-items: center;
+  /* DSH hides this label in compact rows and shows its native model icon. */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -173,8 +172,9 @@ const SELECTOR_CSS = `
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) [data-provider-id="qwenai-cloud-cn"] > span {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) [data-provider-id="qwenai-cloud-cn"] span:not([data-tone]) {
@@ -200,10 +200,9 @@ const SELECTOR_CSS = `
   font-variant-numeric: tabular-nums;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span + span {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  margin-left: 7px;
+  /* Keep the native compact visibility and make effort shrink before name. */
+  flex-shrink: 1000;
+  margin-left: 0;
   color: var(--qwen-plan-muted);
   font-size: 10.5px;
   font-weight: 450;
@@ -213,23 +212,8 @@ const SELECTOR_CSS = `
   text-overflow: ellipsis;
   transition: color 150ms ease-out;
 }
-[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg {
-  display: none;
-}
-[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"]::after {
-  content: '';
-  flex: none;
-  width: 9px;
-  height: 6px;
-  margin-left: 6px;
-  background-color: var(--qwen-plan-chevron);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 7'%3E%3Cpath d='M1 1L5.5 6L10 1' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 7'%3E%3Cpath d='M1 1L5.5 6L10 1' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-  transform-origin: center;
-  transition: background-color 150ms ease-out, transform 150ms ease-out;
-}
-[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"][aria-expanded="true"]::after {
-  transform: rotate(180deg);
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:last-child {
+  color: var(--qwen-plan-chevron);
 }
 body[data-ds-dark-theme] [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
   --qwen-plan-capsule-bg: #2b2c56;
@@ -251,7 +235,8 @@ const RESPONSIVE_CSS = `
 [data-composer-card] div:has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] {
   min-width: 0;
 }
-[data-composer-card] :is(button[aria-haspopup="menu"], .qpu-ring-button):focus-visible {
+[data-composer-card] button[aria-haspopup="menu"]:has([data-provider-id="qwenai-cloud-cn"]):focus-visible,
+[data-composer-card] .qpu-ring-button:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary, #635cf6);
   outline-offset: 2px;
 }
@@ -261,8 +246,10 @@ const RESPONSIVE_CSS = `
     min-height: 44px;
     padding-inline: 3px 6px;
   }
-  [data-composer-card] div:has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] {
+  [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] {
     min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
   }
   [data-composer-card] [data-provider-id="qwenai-cloud-cn"] [data-tone] {
     width: auto;
