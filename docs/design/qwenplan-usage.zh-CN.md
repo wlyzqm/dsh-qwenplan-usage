@@ -2,8 +2,8 @@
 
 [English](qwenplan-usage.md) | 中文（当前）
 
-> 状态：设计评审中（未开工）。目标读者：作者 + 一位评审者。
-> 决策前提：**不安装 `qianwen` CLI、不吃任何外部依赖**——把官方 CLI 里用得到的源码移植进插件。
+> 状态：已实现。0.2.0 版本把千问 AI 云（国内）Token Plan 供应商（`dsh-plugin-qwenai-cloud-cn`）合入本插件，面向 DSH 0.3.0 RC。
+> 决策前提：**宿主不安装 `qianwen` CLI、不读 Cookie、不启动浏览器**——把官方 CLI 里用得到的源码移植进插件。
 > 移植基线：`QianWen-AI/qianwen-cli` tag **v1.12.0**（Apache-2.0）。
 
 ## 1. 背景与问题
@@ -27,13 +27,13 @@
 
 - **G1** 侧边栏面板入口 + 独立用量页（与 Grok 用量同型）：计划名、剩余天数、用量条（百分比 + 剩余/总量）、重置倒计时、加油包列表。
 - **G2** 未授权时一键发起授权，widget 展示授权链接；用户在**任意设备**（手机 / 另一台电脑）完成授权后自动变为可用。
-- **G3** 零外部依赖：不装 CLI、不读 Cookie、不启动浏览器；`npm` 依赖只有 `@deepseek-ai/schemastery`（Config）。
+- **G3** 不装 CLI、不读 Cookie、不启动浏览器；运行时依赖为 DSH 自带包加上 `@deepseek-ai/schemastery`（Config）。
 - **G4** 多设备一致：凭据、状态、缓存都在宿主。
 - **G5** 安全：账号 token 只进 DSH 凭据库，绝不下发浏览器；日志与响应脱敏；所有路由走连接访问闸门。
 
 **非目标**
 
-- **N1** 不做模型路由 / web search（属于 `dsh-plugin-qwenai-cloud-cn`）。
+- **N1** 除千问 AI 云（国内）Token Plan 外不接其他供应商；不做千问 Code OAuth 登录。
 - **N2** 不做账单、订单、明细、调用日志。
 - **N3** 不 vendor 整个 CLI 包、不引入它的构建链：只移植用得到的协议逻辑，并保留出处注释。
 - **N4** 不支持 Cookie 模式；旧插件保持原样，两者不共存。
@@ -60,27 +60,43 @@
 
 ```
 远端浏览器 (192.168.88.89:3080)
-└─ sidebar.footer.action widget (client.js)
+└─ sidebar.panellist 图标 + 用量页 + 输入框额度环 + 设置标签页 (lib/client.js)
    ├─ GET  /qwenplan-usage/status
    ├─ POST /qwenplan-usage/connect
    ├─ POST /qwenplan-usage/cancel
    └─ POST /qwenplan-usage/sign-out
+   ├─ GET  /qwenplan-usage/provider/settings
+   ├─ GET  /qwenplan-usage/provider/models[?refresh=1]
+   └─ POST /qwenplan-usage/provider/review-check
             │ 同源 fetch + 连接闸门
 宿主插件 (lib/index.js)
-   ├─ auth      device flow + 派生令牌（§5）
-   ├─ usage     3 个 zelda 调用 + BSS 加油包（§6）
-   ├─ cache     60s + 单飞
+   ├─ host/auth.js、api.js、parse.js、session.js   device flow + 额度（§5、§6）
+   ├─ host/routes.js                               同源路由 + owner 闸门
+   ├─ host/llm/                                    qwenai-cloud-cn 适配器、配置、发现
+   ├─ host/websearch.js                            订阅联网搜索
    └─ credentials  ← DSH 凭据库（accessToken 唯一落点）
             │
    https://t.qianwenai.com     /cli/device/*
    https://cli.qianwenai.com   /data/v2/api.json   （换派生令牌 / BSS）
    https://cs-data.qianwenai.com /cli/api.json     （额度）
+   https://token-plan.maas.qianwenai.com      （分流域名模型主机）
+   https://token-plan.maas.qianwenaiapi.com   （官方域名模型主机）
 ```
 
-- 宿主 `inject`: `["webServer", "credentials"]`。**不需要** `settings`、`systemPrompt`、`subprocess`。
-- 客户端 `inject`: `["slots", "locale"]`；三处注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、以及 `conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页）。
-- 不做自定义设置卡：配置项都是可选 `Config`，走 DSH 通用插件配置面。
+- 宿主 `inject`: `["webServer", "credentials"]`；可选的 `settings`、`llm`、`web` 服务通过 `ctx.inject` 接入。**不需要** `systemPrompt`、`subprocess`。
+- 客户端 `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`；注册：`sidebar.panellist` 面板图标（id `qwenplan-usage`，order 30，和 Grok 用量同一位置）、`main` 里 keyed 的用量页、`conversation.input.right` 的输入框圆环（order 30，在 Grok 圆环之后，弧长表示剩余额度，点击用 `ctx.layout.selectPanel` 打开用量页），以及侧栏设置标签页里的端点/模型选择器。
+- 侧栏设置标签页通过 DSH 设置服务编辑供应商端点（`split` / `official`）与对话可见模型列表；高级 `Config` 键仍可在插件配置面编辑。
 - 不做模型引导：删掉旧插件的 `guidance.js` 与 `systemPrompt` 注入。
+
+### 4.1 合并供应商（0.2.0）
+
+- 来自 `dsh-plugin-qwenai-cloud-cn` 的供应商部分保留路由 ID `qwenai-cloud-cn`、`llm` 适配器、模型发现、Auto review 检测与订阅联网搜索提供者（ID 仍为 `qwenai-cloud-cn`）。
+- 供应商配置位于 `qwenplan-usage` 加载条目的 `providers.<route>` 和 `webSearch` 下；插件把该条目暴露为 `qwenplan-usage` 设置命名空间，供侧栏和 Settings → Models 编辑。
+- `providers.<route>.tokenPlanEndpoint` 在 `split`（`token-plan.maas.qianwenai.com`）与 `official`（`token-plan.maas.qianwenaiapi.com`）之间切换；只影响模型列表、对话与订阅搜索流量，额度和设备授权仍走千问额度网关。显式配置的自定义 `baseURL` 或 `credentialSources` 已固定，不会被侧栏覆盖。
+- 未显式选择端点时，路由采用找到的第一个 Token Plan 凭证——`QWENCLOUD_TOKEN_PLAN_API_KEY`，然后是百炼 CN/SG 引用——并保证每个密钥只发往其所属主机。
+- 供应商路由位于 `/qwenplan-usage/provider/*`；所有路由共享 `host/routes.js` 的 owner Peer 与同源闸门。
+- 迁移：先停用独立供应商插件，把自定义 `providers` / `webSearch` 设置移到 `qwenplan-usage` 条目下，密钥保存在 DSH 凭据库，并保留原有 `qwenplan-usage/session` 额度授权。
+- 供应商实现与测试来自 MIT 许可的 `dsh-plugin-qwenai-cloud-cn`，已在 `NOTICE` 中注明。
 
 ## 5. 认证：device flow + 派生令牌
 
@@ -311,20 +327,30 @@ dsh-qwenplan-usage/
   package.json            # dsh.bundle.patch + dsh.client + dsh.catalog
   cordis.patch.yml
   lib/index.js            # 宿主
-  lib/auth.js             # device flow + 派生令牌（§5）
-  lib/api.js              # cs-data / flat 调用（§6）
-  lib/parse.js            # 从旧插件迁入
-  src/client/index.js     # 客户端源码
+  lib/host/auth.js        # device flow + 派生令牌（§5）
+  lib/host/api.js         # cs-data / flat 调用（§6）
+  lib/host/parse.js       # 从旧插件迁入
+  lib/host/session.js     # 授权状态机 + 缓存
+  lib/host/routes.js      # 同源额度与供应商路由
+  lib/host/http.js        # JSON / 同源 / 请求体工具
+  lib/host/llm/           # qwenai-cloud-cn 供应商适配器/配置/发现
+  lib/host/persist.js     # Auto review 结果持久化
+  lib/host/websearch.js   # 订阅联网搜索
+  src/client/index.js     # 客户端加载入口
+  src/client/usage.js     # 侧边栏页、输入框额度环、设置标签页
+  src/client/provider.js  # 端点选择、模型选择器、输入框样式
   lib/client.js           # esbuild 产物（提交，profile 直接加载）
   scripts/build-client.mjs
   locale/{zh,en}.json
-  test/*.test.mjs
-  NOTICE                  # 注明协议逻辑来自 @qianwenai/qianwen-cli v1.12.0 (Apache-2.0)
+  icon.svg
+  tests/host/*.test.mjs
+  tests/host/llm/*.test.mjs
+  NOTICE                  # 注明 @qianwenai/qianwen-cli v1.12.0 (Apache-2.0) 与 dsh-plugin-qwenai-cloud-cn (MIT)
   docs/design/…
 ```
 
 - **M1** 设计评审（本文）。
-- **M2** 协议层：`lib/auth.js` + `lib/api.js` + 假上游单测（先跑通 code → token → 派生令牌 → usage）。
+- **M2** 协议层：`lib/host/auth.js` + `lib/host/api.js` + 假上游单测（先跑通 code → token → 派生令牌 → usage）。
 - **M3** 宿主：凭据读写、状态机、`/status` `/connect` `/cancel` `/sign-out`。
 - **M4** 客户端：widget 三态（未连接 / 授权中 / 额度）+ locale。
 - **M5** 真机 E2E（minipc + 手机）、README（zh/en）、NOTICE、发布 npm。

@@ -11,7 +11,7 @@ import {
 	parseUsage,
 	percentOf,
 	ratioOf
-} from "../lib/parse.js";
+} from "../../lib/host/parse.js";
 
 test("ratioOf accepts ratios and percentages, clamps the range", () => {
 	assert.equal(ratioOf(0.42), 0.42);

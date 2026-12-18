@@ -1,20 +1,25 @@
 {
   "name": "dsh-qwenplan-usage",
-  "version": "0.1.0",
-  "description": "Qwen AI Cloud Token Plan provider, model settings and quota for DeepSeek Harness.",
+  "version": "0.2.0",
+  "description": "Qwen Token Plan usage and the Qwen AI Cloud (China) Token Plan provider for DeepSeek Harness: sidebar quota widget, device-code authorization, model selection, endpoint choice, Auto review checks, and subscription web search.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
     "assets",
     "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
     "NOTICE",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "keywords": [
@@ -25,18 +30,19 @@
     "qianwenai",
     "token-plan",
     "usage",
-    "quota"
+    "quota",
+    "web-search"
   ],
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
     "dsh": ">=0.3.0-rc.1 <0.3.1-0"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.19.0",
     "@deepseek-ai/dsh-credentials": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-launch-environment": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-llm": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-timeout": "^0.3.0-rc.1"
+    "@deepseek-ai/dsh-timeout": "^0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "^3.19.0"
   },
   "license": "MIT",
   "dsh": {
@@ -53,8 +59,8 @@
     "catalog": {
       "category": "ui",
       "summary": {
-        "en": "Sidebar widget showing your Qwen AI Platform Token Plan remaining Credits, usage and reset time. One-click device-code authorization works from a phone, with no cookie, browser, or CLI install on the host.",
-        "zh": "侧边栏组件，显示千问 AI 平台 Token Plan 剩余 Credits、用量与重置时间；手机扫码式一键授权，宿主不需要 Cookie、浏览器或安装 CLI。"
+        "en": "Combines the Qwen Token Plan sidebar quota widget and device-code authorization with the Qwen AI Cloud (China) Token Plan provider: model selection, endpoint choice, Auto review checks, and subscription web search.",
+        "zh": "合并千问 Token Plan 侧边栏额度组件与设备码授权，以及千问 AI 云（国内）Token Plan 供应商：模型选择、端点切换、Auto review 检测与订阅联网搜索。"
       },
       "capabilities": [
         "sidebar quota widget",
@@ -62,7 +68,8 @@
         "no cookie, no browser",
         "Qwen AI Cloud Token Plan provider",
         "endpoint selection",
-        "model picker settings"
+        "model picker settings",
+        "subscription web search"
       ]
     }
   },
@@ -79,6 +86,7 @@
   },
   "scripts": {
     "build:client": "node scripts/build-client.mjs",
-    "test": "node --test test/*.test.mjs test/provider/*.test.mjs test/provider/llm/*.test.mjs"
+    "test": "node --test tests/host/*.test.mjs tests/host/llm/*.test.mjs",
+    "check": "node --check lib/index.js && node --check lib/client.js"
   }
 }

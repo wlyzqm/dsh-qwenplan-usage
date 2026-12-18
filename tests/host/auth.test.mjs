@@ -1,8 +1,8 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPkce, issueCliAccessToken, pollDeviceToken, startDeviceFlow } from "../lib/auth.js";
-import { startUpstream } from "../scripts/test-upstream.mjs";
+import { createPkce, issueCliAccessToken, pollDeviceToken, startDeviceFlow } from "../../lib/host/auth.js";
+import { startUpstream } from "../../scripts/test-upstream.mjs";
 
 const UA = "qwen-cli/1.12.0";
 

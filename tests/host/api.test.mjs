@@ -1,8 +1,8 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createUsageClient } from "../lib/api.js";
-import { startUpstream } from "../scripts/test-upstream.mjs";
+import { createUsageClient } from "../../lib/host/api.js";
+import { startUpstream } from "../../scripts/test-upstream.mjs";
 
 const UA = "qwen-cli/1.12.0";
 

@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { apply, Config } from "../lib/index.js";
-import { startUpstream, waitFor } from "../scripts/test-upstream.mjs";
+import { apply, Config } from "../../lib/index.js";
+import { startUpstream, waitFor } from "../../scripts/test-upstream.mjs";
 
 /** Reject values the real credential store cannot persist as JSON. */
 function assertJsonValue(value, path) {

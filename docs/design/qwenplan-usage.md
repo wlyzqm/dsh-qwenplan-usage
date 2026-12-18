@@ -2,8 +2,8 @@
 
 English (current) | [中文](qwenplan-usage.zh-CN.md)
 
-> Status: design review (no implementation yet). Audience: author + one reviewer.
-> Premise: **no `qianwen` CLI install and no external dependency** — port the relevant official CLI source into the plugin.
+> Status: implemented. Version 0.2.0 merges the Qwen AI Cloud (China) Token Plan provider (`dsh-plugin-qwenai-cloud-cn`) into this plugin and targets DSH 0.3.0 RC.
+> Premise: **no `qianwen` CLI install, cookie file, or browser on the host** — port the relevant official CLI source into the plugin.
 > Port baseline: `QianWen-AI/qianwen-cli` tag **v1.12.0** (Apache-2.0).
 
 ## 1. Background
@@ -27,13 +27,13 @@ Quota data does live behind the console session, but the console is not the only
 
 - **G1** A sidebar panel entry plus a dedicated usage page (the same shape as the Grok usage entry): plan name, remaining days, usage bar (percent + remaining/total), reset countdown, and booster list.
 - **G2** One-click authorization when signed out; the widget shows the authorization link, and after the user approves on **any device** (phone or another PC) the widget becomes live.
-- **G3** Zero external dependencies: no CLI install, no cookie files, no browser; the only npm dependency is `@deepseek-ai/schemastery` (Config).
+- **G3** No CLI install, cookie files, or browser; runtime dependencies are DSH's own packages plus `@deepseek-ai/schemastery` (Config).
 - **G4** Consistent across devices: credential, state, and cache live on the host.
 - **G5** Security: the account token stays in the DSH credential store and never reaches the browser; logs and responses are redacted; every route passes the connection access fence.
 
 **Non-goals**
 
-- **N1** No model routing or web search (that is `dsh-plugin-qwenai-cloud-cn`).
+- **N1** No providers other than Qwen AI Cloud (China) Token Plan; no Qwen Code OAuth login.
 - **N2** No billing, orders, breakdowns, or call logs.
 - **N3** Do not vendor the whole CLI package or its build chain: port only the protocol logic we need, with attribution.
 - **N4** No cookie mode. The old plugin stays as-is; the two do not coexist.
@@ -60,27 +60,43 @@ Quota data does live behind the console session, but the console is not the only
 
 ```
 remote browser (192.168.88.89:3080)
-└─ sidebar.panellist icon + main page (client.js)
+└─ sidebar.panellist icon + main page + composer ring + settings tab (lib/client.js)
    ├─ GET  /qwenplan-usage/status
    ├─ POST /qwenplan-usage/connect
    ├─ POST /qwenplan-usage/cancel
    └─ POST /qwenplan-usage/sign-out
+   ├─ GET  /qwenplan-usage/provider/settings
+   ├─ GET  /qwenplan-usage/provider/models[?refresh=1]
+   └─ POST /qwenplan-usage/provider/review-check
             │ same-origin fetch + connection fence
 host plugin (lib/index.js)
-   ├─ auth      device flow + derived token (§5)
-   ├─ usage     three zelda calls + BSS credit packs (§6)
-   ├─ cache     60 s + single-flight
+   ├─ host/auth.js, api.js, parse.js, session.js  device flow + quota (§5, §6)
+   ├─ host/routes.js                              same-origin routes + owner fence
+   ├─ host/llm/                                   qwenai-cloud-cn adapter, config, discovery
+   ├─ host/websearch.js                           subscription web search
    └─ credentials  ← the DSH credential store (the access token's only home)
             │
    https://t.qianwenai.com       /cli/device/*
    https://cli.qianwenai.com     /data/v2/api.json   (derived token / BSS)
    https://cs-data.qianwenai.com /cli/api.json       (quota)
+   https://token-plan.maas.qianwenai.com      (split model host)
+   https://token-plan.maas.qianwenaiapi.com   (official model host)
 ```
 
-- Host `inject`: `["webServer", "credentials"]`. No `settings`, `systemPrompt`, or `subprocess`.
-- Client `inject`: `["slots", "locale"]`; three contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, and a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`).
-- No custom settings card: every option is an optional `Config`, rendered by the generic plugin surface.
+- Host `inject`: `["webServer", "credentials"]`; optional `settings`, `llm`, and `web` services are wired with `ctx.inject`. No `systemPrompt` or `subprocess`.
+- Client `inject`: `["slots", "locale", "layout", "remote", "remote.settings"]`; contributions: the `sidebar.panellist` icon (id `qwenplan-usage`, order 30, beside the Grok entry), the keyed `main` usage page, a composer ring in `conversation.input.right` (order 30, after the Grok ring; its arc is the remaining credit, and clicking it opens the page through `ctx.layout.selectPanel`), plus the endpoint/model picker in the sidebar Settings tab.
+- A sidebar Settings tab edits the provider endpoint (`split` / `official`) and the chat-visible model list through DSH's settings service; advanced `Config` keys remain editable from the plugin configuration surface.
 - No model guidance: `guidance.js` and the `systemPrompt` injection are gone.
+
+### 4.1 Combined provider (0.2.0)
+
+- The provider half from `dsh-plugin-qwenai-cloud-cn` keeps the route id `qwenai-cloud-cn`, the `llm` adapter, model discovery, Auto review probing, and the subscription web-search provider (`qwenai-cloud-cn` id).
+- Provider config lives under `providers.<route>` and `webSearch` on the `qwenplan-usage` loader entry; the plugin exposes that entry as the `qwenplan-usage` settings namespace so the sidebar and Settings → Models can edit it.
+- `providers.<route>.tokenPlanEndpoint` selects `split` (`token-plan.maas.qianwenai.com`) or `official` (`token-plan.maas.qianwenaiapi.com`). It only changes model-list/chat/web-search traffic; quota and device authorization stay on the Qwen quota gateways. Explicit custom `baseURL` or `credentialSources` are pinned and never overridden by the sidebar.
+- Without an explicit endpoint, the route adopts the first Token Plan credential present — `QWENCLOUD_TOKEN_PLAN_API_KEY`, then the Bailian CN/SG references — pairing each key with the host that issued it.
+- Provider routes live under `/qwenplan-usage/provider/*`; all routes share the owner-peer and same-origin fence in `host/routes.js`.
+- Migration: disable the standalone provider plugin first, move custom `providers` / `webSearch` settings under the `qwenplan-usage` entry, keep secrets in DSH's credential store, and keep the existing `qwenplan-usage/session` quota grant.
+- The provider implementation and tests are attributed to the MIT-licensed `dsh-plugin-qwenai-cloud-cn` in `NOTICE`.
 
 ## 5. Authentication: device flow + derived token
 
@@ -313,20 +329,30 @@ dsh-qwenplan-usage/
   package.json            # dsh.bundle.patch + dsh.client + dsh.catalog
   cordis.patch.yml
   lib/index.js            # host
-  lib/auth.js             # device flow + derived token (§5)
-  lib/api.js              # cs-data / flat calls (§6)
-  lib/parse.js            # migrated from the old plugin
-  src/client/index.js     # client source
+  lib/host/auth.js        # device flow + derived token (§5)
+  lib/host/api.js         # cs-data / flat calls (§6)
+  lib/host/parse.js       # migrated from the old plugin
+  lib/host/session.js     # authorization state machine + cache
+  lib/host/routes.js      # same-origin usage + provider routes
+  lib/host/http.js        # JSON / origin / body helpers
+  lib/host/llm/           # qwenai-cloud-cn provider adapter/config/discovery
+  lib/host/persist.js     # Auto review result persistence
+  lib/host/websearch.js   # subscription web search
+  src/client/index.js     # client loader entry
+  src/client/usage.js     # sidebar page, composer ring, settings tab
+  src/client/provider.js  # endpoint selector, model picker, composer styling
   lib/client.js           # esbuild artifact (committed; profiles load it directly)
   scripts/build-client.mjs
   locale/{zh,en}.json
-  test/*.test.mjs
-  NOTICE                  # credits protocol logic from @qianwenai/qianwen-cli v1.12.0 (Apache-2.0)
+  icon.svg
+  tests/host/*.test.mjs
+  tests/host/llm/*.test.mjs
+  NOTICE                  # credits @qianwenai/qianwen-cli v1.12.0 (Apache-2.0) and dsh-plugin-qwenai-cloud-cn (MIT)
   docs/design/…
 ```
 
 - **M1** Design review (this document).
-- **M2** Protocol layer: `lib/auth.js` + `lib/api.js` + fake-upstream tests (code → token → derived token → usage first).
+- **M2** Protocol layer: `lib/host/auth.js` + `lib/host/api.js` + fake-upstream tests (code → token → derived token → usage first).
 - **M3** Host: credential read/write, state machine, `/status` `/connect` `/cancel` `/sign-out`.
 - **M4** Client: the widget's three states (signed out / authorizing / quota), locale.
 - **M5** Real-device E2E (mini PC + phone), bilingual README, NOTICE, npm release.

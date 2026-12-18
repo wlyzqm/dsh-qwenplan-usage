@@ -1,13 +1,10 @@
 /**
- * Client half of dsh-plugin-qwenai-cloud-cn.
+ * Provider UI of dsh-qwenplan-usage.
  *
- * One contribution: the model picker inside this provider's card on Settings →
- * Models. Collapsed it shows a summary line; expanded it lists the route's
- * full offer in a scrolling grid with per-model Auto review checks, a forced
- * listing refresh, and the save that writes `visibleModels`.
- *
- * React arrives through the module loader's `require`; nothing is imported at
- * module scope so the bundle stays a classic IIFE.
+ * Adds the endpoint selector and model picker to the sidebar usage page's
+ * settings tab, plus the composer model-selector styling. The picker lists
+ * the route's full offer in a scrolling grid with per-model Auto review
+ * checks, a forced listing refresh, and the save that writes `visibleModels`.
  */
 
 const PACKAGE = 'dsh-qwenplan-usage';
@@ -362,7 +359,7 @@ async function readRevision() {
 
 /** Fetch the offer (optionally forcing a refetch) and the saved subset. */
 async function readPanel(refresh) {
-  const body = await getJson(`/qwenai-cloud-cn/api/models${refresh ? '?refresh=1' : ''}`);
+  const body = await getJson(`/qwenplan-usage/provider/models${refresh ? '?refresh=1' : ''}`);
   const models = Array.isArray(body.models) ? body.models : [];
   const offered = new Set(models.map((model) => model.id));
   const saved = Array.isArray(body.visible) ? body.visible.filter((id) => offered.has(id)) : [];
@@ -421,7 +418,7 @@ function ModelPicker() {
   const testOne = async (model) => {
     setChecks((current) => ({ ...current, [model.id]: { status: 'running' } }));
     try {
-      const outcome = await postJson('/qwenai-cloud-cn/api/review-check', { model: model.id });
+      const outcome = await postJson('/qwenplan-usage/provider/review-check', { model: model.id });
       if (!alive.current) return;
       setModels((current) => current.map((entry) => (entry.id === model.id
         ? { ...entry, reviewBadge: outcome.ok ? OK_BADGE : WARN_BADGE }
@@ -638,7 +635,7 @@ export function ProviderSettings() {
   const [status, setStatus] = React.useState('');
   React.useEffect(() => {
     let active = true;
-    getJson('/qwenai-cloud-cn/api/settings').then((body) => {
+    getJson('/qwenplan-usage/provider/settings').then((body) => {
       if (active) { setRemote(body); setDraft(body.endpoint); }
     }).catch(() => { if (active) setStatus(translate('endpointFailed')); });
     return () => { active = false; };

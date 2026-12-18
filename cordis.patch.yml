@@ -1,8 +1,14 @@
 # dsh-qwenplan-usage — bundle patch.
 #
-# One row mounts the Host half (lib/index.js): the same-origin quota routes and
-# the device-code authorization that stores its token in the DSH credential store.
-# The browser half is the widget declared by `dsh.client` in package.json.
+# One row mounts both halves of the plugin. The Host half (lib/index.js)
+# registers the same-origin quota routes and device-code authorization, the
+# `qwenai-cloud-cn` LLM route with its model settings, and the subscription
+# web-search provider. The browser half is declared by `dsh.client` in
+# package.json.
+#
+# The provider profile is created when an endpoint is saved in the sidebar
+# settings; no key is stored here. Set QWENCLOUD_TOKEN_PLAN_API_KEY through
+# the credentials service or export it before launch.
 - insert:
     - id: qwenplan-usage
       name: 'dsh-qwenplan-usage'

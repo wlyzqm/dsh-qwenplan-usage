@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qwen Token Plan usage & provider",
+    "description": "Shows Qwen Token Plan credit in the sidebar and composer, and adds the Qwen AI Cloud (China) Token Plan provider with model selection, endpoint choice, Auto review checks, and subscription web search."
+  }
+}

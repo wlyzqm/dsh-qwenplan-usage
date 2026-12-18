@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to this plugin are documented here. Version numbers follow
+[SemVer](https://semver.org/).
+
+## [0.2.0] - 2026-12-18
+
+### Added
+
+- **Unified plugin**: the Qwen AI Cloud (China) Token Plan provider merged into
+  this bundle. The `qwenai-cloud-cn` LLM route keeps its id, per-family
+  reasoning shapes, live model discovery, Auto review-safe answer shape, and
+  subscription web search.
+- **Sidebar settings**: endpoint selection (`split` / `official`), chat-visible
+  model selection, per-model Auto review checks, and forced model-list refresh.
+- **Display metadata**: localized plugin title/description and icon.
+- **DSH 0.3.0 RC** support (`>=0.3.0-rc.1 <0.3.1-0`).
+
+### Changed
+
+- All host modules live under `lib/host/`, client sources under `src/client/`
+  (`index.js` loader entry, `usage.js`, `provider.js`), and tests under
+  `tests/`.
+- Provider routes moved under `/qwenplan-usage/provider/*`; usage routes stay
+  under `/qwenplan-usage/*`.
+- Config is shared by both halves under the `qwenplan-usage` loader entry;
+  the provider profile keeps the `qwenai-cloud-cn` route id.
+- Removed the `/qwenplan-usage` chat command from the 0.1.x line.
+
+### Migrating from `dsh-plugin-qwenai-cloud-cn`
+
+- Disable the old standalone provider first to avoid duplicate provider routes
+  or page styles.
+- Move any custom `providers` / `webSearch` settings into the `qwenplan-usage`
+  entry; keep secrets in DSH's credential store.
+- The existing usage authorization (`qwenplan-usage/session`) and the
+  `qwenai-cloud-cn` provider route id are preserved.
+
+## [0.1.0] - 2026-12-01
+
+First release: Qwen Token Plan quota in the sidebar and beside the composer,
+authorized through the official CLI device-code flow with no cookie, browser,
+or CLI install on the host.

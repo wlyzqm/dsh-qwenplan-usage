@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { registerRoutes } from '../../lib/host/routes.js';
+import { registerProviderRoutes, registerUsageRoutes } from '../../lib/host/routes.js';
+
+/** A session stand-in for the usage routes. */
+const session = {
+  status: async () => ({ auth: { state: 'unauthorized' } }),
+  connect: async () => ({ auth: { state: 'authorizing' } }),
+  cancel: async () => ({ auth: { state: 'unauthorized' } }),
+  signOut: async () => ({ auth: { state: 'unauthorized' } }),
+};
 
 /** Register routes against a fake web server and return the handler table. */
 function setup(llm) {
@@ -11,8 +19,15 @@ function setup(llm) {
       return () => handlers.delete(path);
     },
   };
-  const dispose = registerRoutes({ webServer, llm });
-  return { handlers, dispose };
+  const disposeUsage = registerUsageRoutes({ webServer, session, pollMs: 15_000 });
+  const disposeProvider = registerProviderRoutes({ webServer, llm });
+  return {
+    handlers,
+    dispose: () => {
+      disposeProvider();
+      disposeUsage();
+    },
+  };
 }
 
 /** Minimal request/response pair. */
@@ -45,11 +60,18 @@ const llm = {
 };
 
 describe('plugin routes', () => {
+  it('serves the usage status under the plugin prefix', async () => {
+    const { handlers } = setup(llm);
+    const result = await invoke(handlers.get('/qwenplan-usage/status'));
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, { ok: true, auth: { state: 'unauthorized' }, pollMs: 15_000 });
+  });
+
   it('gives only the owner same-origin endpoint metadata', async () => {
     const { handlers } = setup({ ...llm, profiles: () => new Map([
       ['qwenai-cloud-cn', { tokenPlanEndpoint: 'official', endpointManaged: true, apiKeyEnv: 'PRIVATE_TEST_REF' }],
     ]) });
-    const handler = handlers.get('/qwenai-cloud-cn/api/settings');
+    const handler = handlers.get('/qwenplan-usage/provider/settings');
     assert.equal((await invoke(handler, { headers: { origin: 'https://outside.invalid', host: 'dsh.example' } })).status, 403);
     assert.equal((await invoke(handler, { peer: null })).status, 403);
     const { status, body } = await invoke(handler, { headers: { origin: 'https://dsh.example', host: 'dsh.example' } });
@@ -59,7 +81,7 @@ describe('plugin routes', () => {
 
   it('returns the offer and the saved subset', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/models'));
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/models'));
     assert.equal(result.status, 200);
     assert.deepEqual(result.body.models.map((model) => model.id), ['a', 'b']);
     assert.deepEqual(result.body.visible, ['a']);
@@ -67,7 +89,7 @@ describe('plugin routes', () => {
 
   it('rejects a non-owner peer', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/models'), {
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/models'), {
       peer: { principal: { kind: 'viewer' } },
     });
     assert.equal(result.status, 403);
@@ -76,13 +98,15 @@ describe('plugin routes', () => {
 
   it('refetches the listing when refresh=1', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/models'), { url: '/qwenai-cloud-cn/api/models?refresh=1' });
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/models'), {
+      url: '/qwenplan-usage/provider/models?refresh=1',
+    });
     assert.deepEqual(result.body.models.map((model) => model.id), ['a', 'b', 'c']);
   });
 
   it('probes one model', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/review-check'), {
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/review-check'), {
       method: 'POST',
       body: { model: 'a' },
     });
@@ -92,13 +116,13 @@ describe('plugin routes', () => {
 
   it('rejects a probe without a model', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/review-check'), { method: 'POST', body: {} });
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/review-check'), { method: 'POST', body: {} });
     assert.equal(result.status, 400);
   });
 
   it('refuses a GET probe', async () => {
     const { handlers } = setup(llm);
-    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/review-check'));
+    const result = await invoke(handlers.get('/qwenplan-usage/provider/review-check'));
     assert.equal(result.status, 405);
   });
 });

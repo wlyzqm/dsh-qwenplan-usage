@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "千问 Token Plan 用量与供应商",
+    "description": "在侧边栏和输入框显示千问 Token Plan 剩余额度，并接入千问 AI 云（国内）Token Plan 供应商：选择模型与端点、检测 Auto review、使用订阅联网搜索。"
+  }
+}
