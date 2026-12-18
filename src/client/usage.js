@@ -5,7 +5,7 @@
  * Everything it reads comes from the host's same-origin /qwenplan-usage/*
  * routes, so the account token never enters the browser.
  */
-export function createUsageModule({ react, reactDom, attachProviderUi, ProviderSettings }) {
+export function createUsageModule({ react, reactDom, attachProviderUi, ProviderSettings, ProviderKeyCard }) {
 
 	const NS = "dsh-qwenplan-usage";
 	const PANEL_ID = "qwenplan-usage";

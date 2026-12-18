@@ -4,7 +4,7 @@
  * Registers one module-loader factory that wires the usage page, composer
  * credit ring, sidebar settings, and the provider model picker additions.
  */
-import { attachProviderUi, ProviderSettings } from './provider.js';
+import { attachProviderUi, ProviderKeyCard, ProviderSettings } from './provider.js';
 import { createUsageModule } from './usage.js';
 
 window.__ModuleLoader__.load({
@@ -15,6 +15,7 @@ window.__ModuleLoader__.load({
       reactDom: require('react-dom'),
       attachProviderUi,
       ProviderSettings,
+      ProviderKeyCard,
     });
     var module = { exports: {} };
     var exports = module.exports;
