@@ -1,7 +1,7 @@
 {
   "name": "dsh-qwenplan-usage",
   "version": "0.1.0",
-  "description": "DSH plugin: Qwen AI Platform Token Plan remaining quota in the sidebar, authorized through the official CLI device flow — no cookie, no browser, no CLI install.",
+  "description": "Qwen AI Cloud Token Plan provider, model settings and quota for DeepSeek Harness.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -29,10 +29,14 @@
   ],
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.2.0-0 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.3.1-0"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.19.0"
+    "@deepseek-ai/schemastery": "^3.19.0",
+    "@deepseek-ai/dsh-credentials": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-launch-environment": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-timeout": "^0.3.0-rc.1"
   },
   "license": "MIT",
   "dsh": {
@@ -42,7 +46,8 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
       ]
     },
     "catalog": {
@@ -55,7 +60,10 @@
         "sidebar quota widget",
         "device-code authorization",
         "no cookie, no browser",
-        "/qwenplan-usage chat command"
+        "/qwenplan-usage chat command",
+        "Qwen AI Cloud Token Plan provider",
+        "endpoint selection",
+        "model picker settings"
       ]
     }
   },
@@ -66,5 +74,12 @@
   "homepage": "https://github.com/yangecool/dsh-qwenplan-usage#readme",
   "bugs": {
     "url": "https://github.com/yangecool/dsh-qwenplan-usage/issues"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "test": "node --test test/*.test.mjs test/provider/*.test.mjs test/provider/llm/*.test.mjs"
   }
 }

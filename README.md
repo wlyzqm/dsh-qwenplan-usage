@@ -1,5 +1,16 @@
 # dsh-qwenplan-usage
 
+## 合并版：模型与用量 / Combined provider and usage
+
+合并版面向 DSH 0.3.0 RC（官方 rc.1 起）；仍使用 DSH 0.2 的配置请暂留旧版额度插件，升级 DSH 后再迁移。
+
+- 侧栏 **千问 Token Plan → 设置**：模型端点、对话模型可见范围，以及逐模型 Auto review 检查。对话仍用 DSH 自带的模型下拉菜单，旁边显示额度，不需要再安装第二个插件。
+- **分流域名** `token-plan.maas.qianwenai.com` 和 **官方域名** `token-plan.maas.qianwenaiapi.com` 仅作用于该中国区 Token Plan 供应商的模型列表、对话与订阅搜索。保存明确选择后不会自动切到百炼 CN/SG。额度与设备授权还是原来的千问官方服务。
+- **已有配置迁移**：先停用独立的 `dsh-plugin-qwenai-cloud-cn`，避免同一供应商路由或页面样式被注册两次。原 `qwenplan-usage/session` 的用量授权保持不变。DSH 中的模型密钥仍由凭证服务管理；原先在供应商使用的 `QWENCLOUD_TOKEN_PLAN_API_KEY` 或自定义凭证引用不需要重新复制秘密值。若原插件有自定义 `providers` / `webSearch` 配置，把相关配置移到 `qwenplan-usage` 条目下面；不要复制密钥明文。保留原供应商 ID `qwenai-cloud-cn`。
+- 首次使用模型功能：在侧栏保存端点以启用供应商。通过 DSH 原生凭证管理设置 `QWENCLOUD_TOKEN_PLAN_API_KEY`（Token Plan 的 `sk-sp-` 密钥），再回到侧栏刷新模型列表。高级配置中明确指定的自定义域名 / credentialSources 不被侧栏端点选择覆盖。
+- **English:** Open **Qwen Token Plan → Settings** in the sidebar for endpoint selection, the chat-visible model list, and Auto review checks. The endpoint applies to model traffic only. Disable the old standalone provider first; existing quota authorization is kept. Copy any custom provider settings into the `qwenplan-usage` entry, but keep keys in DSH’s credential store.
+
+
 DeepSeek Harness (DSH) 插件：在侧边栏和输入框显示**千问 Token Plan** 的剩余额度，用官方 CLI 的 device-code 流程授权 —— 不需要 Cookie、不需要浏览器、也不用安装 CLI。
 
 A DSH plugin that shows the remaining **Qwen Token Plan** credit in the sidebar and beside the composer. Authorization uses the official CLI's device-code flow: no cookie, no browser, no CLI install.
@@ -69,7 +80,7 @@ node --check lib/client.js
 - `lib/parse.js`：纯解析层
 - `lib/session.js`：授权状态机与缓存
 - `lib/index.js`：宿主路由与命令
-- `lib/client.js`：侧边栏图标、用量页、输入框跑道环（模块加载器格式，无需构建）
+- `lib/client.js`：侧边栏图标、用量页、输入框额度条与统一设置页（模块加载器格式，安装不需要构建；开发修改在 `src/client/`，运行 `npm run build:client`）
 
 ## 许可 / License
 
