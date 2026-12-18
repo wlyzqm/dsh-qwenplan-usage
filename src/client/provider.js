@@ -150,7 +150,10 @@ const SELECTOR_CSS = `
   background: transparent;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type {
-  /* DSH hides this label in compact rows and shows its native model icon. */
+  /* The trailing group may wrap as a unit. Keep the label until the
+     Qwen capsule itself has too little room, not merely because the
+     leading tools cannot fit beside it. */
+  display: var(--qwen-plan-name-display, block);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -160,6 +163,7 @@ const SELECTOR_CSS = `
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
@@ -232,8 +236,41 @@ body[data-ds-dark-theme] [data-composer-card] div:has(> [data-slot="conversation
 `;
 
 const RESPONSIVE_CSS = `
-[data-composer-card] div:has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] {
-  min-width: 0;
+/* Bound Qwen's trailing group to the actual flex row. The native send/stop
+   remains its own flex item, so only the capsule's model seat shrinks. */
+[data-composer-card] div:has(> div > [data-slot="conversation.input.right"]):has(> div > [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+  max-inline-size: 100%;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+  flex: 0 1 auto;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] > :has(button[aria-haspopup="menu"]) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.right"] .qpu-ring-root {
+  flex: none;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:first-child {
+  display: block;
+  flex: none;
+  width: 14px;
+}
+/* This is measured against the actual inline size of DSH's composer row,
+   including the effects of split panes and browser zoom. */
+@container (max-width: 23rem) {
+  [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span + span {
+    display: none;
+  }
+}
+@container (max-width: 13rem) {
+  [data-composer-card] div:has(> div > [data-slot="conversation.input.right"]):has(> div > [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+    --qwen-plan-name-display: none;
+  }
 }
 [data-composer-card] button[aria-haspopup="menu"]:has([data-provider-id="qwenai-cloud-cn"]):focus-visible,
 [data-composer-card] .qpu-ring-button:focus-visible {
