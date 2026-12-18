@@ -66,10 +66,10 @@ Or install it with `plugin_manager` (`install_bundle target=github:yangecool/dsh
   brand rules filter the list and add local naming recommendations; newly
   discovered model ids are marked and can be filtered; the saved-selector
   preview is read-only. Refresh the list and run per-model or batch Auto review
-  checks. The DSH **Settings → Models** provider card holds the Qwen API key
-  and per-model limits. Open **Model parameters**, choose a model, then set
+  checks. The DSH **Settings → Models** provider card holds the Qwen API key.
+  In **Qwen Token Plan → Settings**, click the pencil beside a model to set
   its context window and default maximum output in tokens. Clear either field
-  to restore its default. Overrides live in `modelLimits` by raw model ID and
+  to restore its default. Click **Apply**, then **Save models**. Overrides live in `modelLimits` by raw model ID and
   do not add models to the chat list. The usage and settings pages
   follow the Harness light/dark theme.
 - **Subscription web search**: one side request to the plan's Responses

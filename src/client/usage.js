@@ -438,8 +438,6 @@ body[data-ds-dark-theme] .qpu-page,body[data-ds-dark-theme] .qpu-key-card,body[d
 .qpu-inline-status.is-ok{color:var(--qpu-positive,var(--dsw-alias-state-success-primary,#15803d))}
 .qpu-inline-status.is-error{color:var(--qpu-error,var(--dsw-alias-state-error-primary))}
 .qpu-key-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid var(--qpu-border);border-radius:12px;background:var(--qpu-surface);box-shadow:var(--qpu-outer)}
-.qpu-limits{display:grid;gap:10px;min-width:0;border-top:1px solid var(--qpu-border);padding-top:12px}
-.qpu-capacities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
 .qpu-key-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:18px;color:var(--qpu-muted);white-space:nowrap}
 .qpu-key-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--qpu-border)}
 .qpu-key-status.is-ok{color:var(--qpu-positive)}
@@ -473,8 +471,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#f1f2ff}
 }
 .qpu-pop{position:fixed;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;inline-size:min(300px,calc(100dvw - 16px));max-block-size:min(65dvh,420px);overflow:auto;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 12px 32px rgba(0,0,0,.18)}
 @media (max-width:560px),(pointer:coarse){
-  .qpu-pop button,.qpu-key-card :is(button,input,select){min-height:44px;min-width:44px}
-  .qpu-key-card :is(input,select){font-size:16px}
+  .qpu-pop button{min-height:44px;min-width:44px}
 }
 .qpu-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .qpu-pop-title{font-size:14px;font-weight:600}
@@ -682,6 +679,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#f1f2ff}
 .qpu-dialog-title h2{font-size:19px;line-height:1.25}
 .qpu-origin{color:var(--qpu-muted);display:flex;align-items:baseline;gap:10px;margin-top:7px;font-size:13px}
 .qpu-origin code{color:var(--qpu-text);font-size:13px;min-width:0;flex:1;overflow-wrap:anywhere}
+.qpu-capacities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;margin-top:16px}
 .qpu-name-fields,.qpu-brand-fields{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;margin-top:21px}
 .qpu-brand-fields{grid-template-columns:1fr 1fr}
 .qpu-model-dialog .qpu-field{margin:0;font-size:13px;font-weight:550;min-width:0;gap:7px}
@@ -801,7 +799,7 @@ body[data-ds-dark-theme] .qpu-delete-brand{color:#ffa3a8}
   .qpu-name-fields{grid-template-columns:minmax(0,1fr) 80px;gap:9px}
   .qpu-edit-footer{flex-wrap:wrap}
   .qpu-edit-footer .qpu-actions{margin-left:auto;gap:7px}
-  .qpu-model-dialog .qpu-field input{padding-inline:8px}
+  .qpu-model-dialog .qpu-field input{padding-inline:8px;height:44px;font-size:16px}
   .qpu-model-dialog .qpu-action{padding-inline:12px}
   .qpu-brand-fields{gap:9px}
   .qpu-review-line{gap:8px}
