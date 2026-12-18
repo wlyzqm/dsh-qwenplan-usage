@@ -3,6 +3,26 @@
 All notable changes to this plugin are documented here. Version numbers follow
 [SemVer](https://semver.org/).
 
+## [0.2.1] - 2026-12-18
+
+### Added
+
+- **Model naming and discovery**: per-model display name/version overrides
+  keyed by raw id with id-based recommendations, editable in a naming dialog
+  with a live chat-bubble preview; local brand rules with a filter menu and
+  add/edit/remove dialog; newly discovered model ids marked and filterable;
+  read-only saved-selector preview.
+- `providers.<route>.modelNames` and `providers.<route>.brandRules` provider
+  settings, shared by the host adapter (chat selector) and the client UI.
+
+### Fixed
+
+- Saving provider settings (`visibleModels`, `modelNames`, `brandRules`, or
+  the endpoint) re-registers the adapter so the chat model selector updates
+  without restarting DSH.
+- The composer capsule uses DSH's modality-aware focus ring instead of a
+  custom outline, removing the stray black/purple ring after model selection.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
@@ -15,13 +35,6 @@ All notable changes to this plugin are documented here. Version numbers follow
   latency tests), chat-visible model selection with search and a selected-only
   filter, per-model and batch Auto review checks, and forced model-list
   refresh.
-- **Model naming and discovery**: per-model display name/version overrides
-  keyed by raw id with id-based recommendations, editable in a naming dialog
-  with a live chat-bubble preview; local brand rules with a filter menu and
-  add/edit/remove dialog; newly discovered model ids marked and filterable;
-  read-only saved-selector preview.
-- `providers.<route>.modelNames` and `providers.<route>.brandRules` provider
-  settings, shared by the host adapter (chat selector) and the client UI.
 - **Display metadata**: localized plugin title/description and icon.
 - **DSH 0.3.0 RC** support (`>=0.3.0-rc.1 <0.3.1-0`).
 
