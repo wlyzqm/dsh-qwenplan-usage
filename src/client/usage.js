@@ -1060,7 +1060,7 @@ body[data-ds-dark-theme] .qpu-ring-label{color:#e1e3ff}
 			}, (props) => react.createElement(UsagePage, { ...props, t: translate(props) })));
 			ctx.slots.inject("settings.models.provider-card", () => ctx.slots.register({
 				name: "settings.models.provider-card",
-				key: NS,
+				key: PANEL_ID,
 				locale: "dsh-qwenplan-provider"
 			}, ProviderKeyCard));
 		} else {
